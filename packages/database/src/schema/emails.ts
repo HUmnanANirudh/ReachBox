@@ -1,0 +1,29 @@
+import { index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+export const emailStatus = pgEnum("email_status", ["scheduled", "sending", "sent", "failed"]);
+
+export const emails = pgTable(
+  "emails",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    /** Neon Auth user id (neon_auth.user.id) */
+    userId: text().notNull(),
+    sender: text().notNull(),
+    recipient: text().notNull(),
+    subject: text().notNull(),
+    body: text().notNull(),
+    status: emailStatus().notNull().default("scheduled"),
+    scheduledAt: timestamp({ withTimezone: true }).notNull(),
+    sentAt: timestamp({ withTimezone: true }),
+    attempts: integer().notNull().default(0),
+    error: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("emails_user_status_idx").on(t.userId, t.status),
+    index("emails_scheduled_at_idx").on(t.scheduledAt),
+  ],
+);
+
+export type EmailRow = typeof emails.$inferSelect;
+export type NewEmailRow = typeof emails.$inferInsert;
