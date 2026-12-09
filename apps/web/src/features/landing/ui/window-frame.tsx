@@ -2,13 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib";
 
 /** Desktop-app window chrome around a product screen. Decorative only. */
-export function WindowFrame({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) {
+export function WindowFrame({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <div
       className={cn(

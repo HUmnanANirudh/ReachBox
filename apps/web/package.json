@@ -20,6 +20,7 @@
     "boring-avatars": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "simple-icons": "^16.40.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

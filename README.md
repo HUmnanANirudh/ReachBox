@@ -320,28 +320,28 @@ The counters live in Redis and are atomic (`INCR`), so the limit holds across an
 
 The frontend is currently a **clickable prototype**. Every screen is built and the buttons move between them, but nothing calls the API or Neon Auth yet; all data comes from an in-memory mock (`apps/web/src/mocks`) with simulated latency.
 
-| Feature                                                                                          | Status                     |
-| ------------------------------------------------------------------------------------------------ | -------------------------- |
-| Landing page with a live-rendered product preview                                                | ✅                         |
-| Login screen (Continue with Google)                                                              | ✅ prototype, no OAuth     |
-| Real Google OAuth via Neon Auth                                                                  | 🚧 client ready, not wired |
-| Dashboard layout: sidebar (Compose, Scheduled, Sent, profile + logout), top bar                  | ✅                         |
-| Scheduled / Sent tables: rows with bottom borders only, send time, status                        | ✅                         |
-| Star / unstar emails (optimistic update with rollback)                                           | ✅                         |
-| Open an email (`/scheduled/:id`, `/sent/:id`): sender, recipient, time, body, attachments        | ✅                         |
-| Search with 300 ms debounce, stored in the URL (`?q=`), match highlighting, `/` to focus         | ✅                         |
-| Filters next to search: starred (both lists), sent / failed (Sent list), shown as chips          | ✅                         |
-| Pagination: 5 per page by default, 5 / 10 / 20 / 50 selectable, kept in the URL                  | ✅                         |
-| Sticky table header; only the rows scroll, pagination stays at the bottom                        | ✅                         |
-| Edit an email while it's still scheduled (subject, body, send time, attachments)                 | ✅                         |
-| Loading skeletons, empty states (no emails, no search results), error state with retry           | ✅                         |
-| Compose: From mailbox, To chips + CSV/text list upload, subject, delay, hourly limit             | ✅                         |
-| Rich-text editor (bold, italic, underline, size, alignment, lists, indent, quote, strikethrough) | ✅                         |
-| Attachments with image thumbnails (10 MB each, up to 10); send-time picker with presets          | ✅                         |
-| Attachment storage on the backend (needs object storage)                                         | 🚧                         |
-| Live pacing hint (email count, estimated last send)                                              | ✅                         |
-| Form validation with the shared zod schema, success/error toasts                                 | ✅                         |
-| Responsive layout with mobile drawer                                                             | ✅                         |
-| Logo generated with boring-avatars; icons from Hugeicons                                         | ✅                         |
-| Wire screens to the real API and Neon Auth                                                       | 🚧                         |
-| Connect Slack button                                                                             | 🚧                         |
+| Feature                                                                                                                                                                                            | Status                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Landing page: nav pill, hero with scroll tilt, proof strip, before/after slider, sticky "how it works", feature bento, integrations, testimonials (placeholders), pricing, FAQ thread, closing CTA | ✅                         |
+| Login screen (Continue with Google)                                                                                                                                                                | ✅ prototype, no OAuth     |
+| Real Google OAuth via Neon Auth                                                                                                                                                                    | 🚧 client ready, not wired |
+| Dashboard layout: sidebar (Compose, Scheduled, Sent, profile + logout), top bar                                                                                                                    | ✅                         |
+| Scheduled / Sent tables: rows with bottom borders only, send time, status                                                                                                                          | ✅                         |
+| Star / unstar emails (optimistic update with rollback)                                                                                                                                             | ✅                         |
+| Open an email (`/scheduled/:id`, `/sent/:id`): sender, recipient, time, body, attachments                                                                                                          | ✅                         |
+| Search with 300 ms debounce, stored in the URL (`?q=`), match highlighting, `/` to focus                                                                                                           | ✅                         |
+| Filters next to search: starred (both lists), sent / failed (Sent list), shown as chips                                                                                                            | ✅                         |
+| Pagination: 5 per page by default, 5 / 10 / 20 / 50 selectable, kept in the URL                                                                                                                    | ✅                         |
+| Sticky table header; only the rows scroll, pagination stays at the bottom                                                                                                                          | ✅                         |
+| Edit an email while it's still scheduled (subject, body, send time, attachments)                                                                                                                   | ✅                         |
+| Loading skeletons, empty states (no emails, no search results), error state with retry                                                                                                             | ✅                         |
+| Compose: From mailbox, To chips + CSV/text list upload, subject, delay, hourly limit                                                                                                               | ✅                         |
+| Rich-text editor (bold, italic, underline, size, alignment, lists, indent, quote, strikethrough)                                                                                                   | ✅                         |
+| Attachments with image thumbnails (10 MB each, up to 10); send-time picker with presets                                                                                                            | ✅                         |
+| Attachment storage on the backend (needs object storage)                                                                                                                                           | 🚧                         |
+| Live pacing hint (email count, estimated last send)                                                                                                                                                | ✅                         |
+| Form validation with the shared zod schema, success/error toasts                                                                                                                                   | ✅                         |
+| Responsive layout with mobile drawer                                                                                                                                                               | ✅                         |
+| Logo generated with boring-avatars; icons from Hugeicons                                                                                                                                           | ✅                         |
+| Wire screens to the real API and Neon Auth                                                                                                                                                         | 🚧                         |
+| Connect Slack button                                                                                                                                                                               | 🚧                         |

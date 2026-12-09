@@ -1,0 +1,21 @@
+/* A short bright dash travels along each path toward the center. */
+.beam {
+  stroke-dasharray: 10 90;
+  stroke-dashoffset: 100;
+  animation: beam 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.beams[data-paused="true"] .beam {
+  animation-play-state: paused;
+}
+@keyframes beam {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beam {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.35;
+  }
+}

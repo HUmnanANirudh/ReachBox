@@ -1,0 +1,21 @@
+/* Slow logo marquee. Two copies of the list; the track slides one copy's width. */
+.marquee-track {
+  animation: marquee 40s linear infinite;
+}
+.marquee[data-paused="true"] .marquee-track,
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+.marquee {
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
