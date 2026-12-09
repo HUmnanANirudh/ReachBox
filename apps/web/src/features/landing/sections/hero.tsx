@@ -2,19 +2,34 @@ import { Link } from "@tanstack/react-router";
 import { buttonStyles } from "@/components";
 import { ProductPreview } from "../components";
 import { HERO, PRIMARY_CTA } from "../content";
+import heroLandscape from "@/assets/landscape.webp";
 import { Container, TextLink, WindowFrame } from "../ui";
 import "./hero.css";
 
 export function Hero() {
   return (
-    <section aria-labelledby="hero-heading" className="relative overflow-hidden">
-      {/* Faint accent wash behind the product frame. */}
+    // `isolate` keeps the negative z-index layers inside the hero, above the page background.
+    <section aria-labelledby="hero-heading" className="relative isolate -mt-16 overflow-hidden">
+      <img
+        src={heroLandscape}
+        alt=""
+        aria-hidden
+        fetchPriority="high"
+        decoding="async"
+        className="pointer-events-none absolute inset-0 -z-20 size-full object-cover object-bottom"
+      />
+      {/* Readability overlay: softens the sky behind the headline, clear toward the hills. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-[38%] -z-10 h-[70%] bg-[radial-gradient(60%_55%_at_50%_45%,var(--color-accent-100),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-white/30 via-transparent via-40% to-transparent"
+      />
+      {/* Fade the hills into the white section below instead of a hard edge. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-t from-white to-transparent"
       />
 
-      <Container className="pt-16 text-center md:pt-24">
+      <Container className="pt-32 text-center md:pt-40">
         <h1
           id="hero-heading"
           className="mx-auto max-w-3xl text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.04em] text-balance text-zinc-950 md:text-[4rem]"

@@ -14,3 +14,4 @@ export * from "./window-frame";
 export * from "./bento-tile";
 export * from "./testimonial-card";
 export * from "./price-card";
+export * from "./typing-bubble";

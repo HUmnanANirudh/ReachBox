@@ -3,13 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { buttonStyles, Icon, Logo } from "@/components";
 import { cn } from "@/lib";
-import { NAV_IDS, NAV_LINKS, PRIMARY_CTA } from "../content";
-import { useActiveSection, useScrolled } from "../hooks";
+import { NAV_LINKS, PRIMARY_CTA } from "../content";
+import { useScrolled } from "../hooks";
 import { NavLink } from "../ui";
 
 export function SiteNav() {
   const scrolled = useScrolled();
-  const active = useActiveSection(NAV_IDS);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -48,9 +47,7 @@ export function SiteNav() {
           <ul className="hidden items-center md:flex">
             {NAV_LINKS.map((link) => (
               <li key={link.id}>
-                <NavLink href={`#${link.id}`} active={active === link.id}>
-                  {link.label}
-                </NavLink>
+                <NavLink href={`#${link.id}`}>{link.label}</NavLink>
               </li>
             ))}
           </ul>
@@ -75,13 +72,13 @@ export function SiteNav() {
           </div>
         </nav>
 
-        {menuOpen && <MobileMenu active={active} onNavigate={() => setMenuOpen(false)} />}
+        {menuOpen && <MobileMenu onNavigate={() => setMenuOpen(false)} />}
       </div>
     </header>
   );
 }
 
-function MobileMenu({ active, onNavigate }: { active: string | null; onNavigate: () => void }) {
+function MobileMenu({ onNavigate }: { onNavigate: () => void }) {
   return (
     <div
       id="mobile-nav"
@@ -90,12 +87,7 @@ function MobileMenu({ active, onNavigate }: { active: string | null; onNavigate:
       <ul>
         {NAV_LINKS.map((link) => (
           <li key={link.id}>
-            <NavLink
-              href={`#${link.id}`}
-              size="lg"
-              active={active === link.id}
-              onClick={onNavigate}
-            >
+            <NavLink href={`#${link.id}`} size="lg" onClick={onNavigate}>
               {link.label}
             </NavLink>
           </li>

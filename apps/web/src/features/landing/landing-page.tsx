@@ -2,7 +2,6 @@ import { useSmoothAnchorScroll } from "./hooks";
 import {
   FaqThread,
   FeatureBento,
-  FinalCta,
   Hero,
   HowItWorks,
   Integrations,
@@ -13,7 +12,6 @@ import {
   Testimonials,
 } from "./sections";
 
-/** Composition only: each section owns its markup; copy lives in ./content. */
 export function LandingPage() {
   useSmoothAnchorScroll();
   return (
@@ -28,7 +26,6 @@ export function LandingPage() {
         <Testimonials />
         <Pricing />
         <FaqThread />
-        <FinalCta />
       </main>
       <SiteFooter />
     </div>

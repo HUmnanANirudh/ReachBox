@@ -1,12 +1,7 @@
 import { NAV_LINKS } from "./nav";
 
-export const CLOSING = {
-  title: "Write it once. Let the schedule do the rest.",
-  lead: "Sign in with Google, upload a lead file and schedule your first campaign in minutes.",
-} as const;
-
 export const FOOTER = {
-  tagline: "Open-source cold email scheduler.",
+  tagline: "Open-source cold email scheduler. Write it once, let the schedule do the rest.",
   columns: [
     { title: "Product", links: NAV_LINKS.map((l) => ({ label: l.label, href: `#${l.id}` })) },
     {

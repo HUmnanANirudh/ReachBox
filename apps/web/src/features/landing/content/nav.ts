@@ -6,7 +6,5 @@ export const NAV_LINKS = [
   { id: "faq", label: "FAQ" },
 ] as const;
 
-export const NAV_IDS = NAV_LINKS.map((l) => l.id);
-
 /** One label for the main action everywhere on the page. */
-export const PRIMARY_CTA = { label: "Start free", to: "/login" } as const;
+export const PRIMARY_CTA = { label: "Start free", to: "/signup" } as const;

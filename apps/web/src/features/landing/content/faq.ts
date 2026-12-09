@@ -1,7 +1,7 @@
 export const FAQ = {
   title: "Questions, answered by the team.",
   from: "The ReachBox team",
-  intro: "Hi! These are the questions we get most. Tap one to see the answer.",
+  intro: "Hi! Here are the questions people ask us most.",
   items: [
     {
       q: "If the server restarts, will my emails go out twice?",
@@ -28,6 +28,7 @@ export const FAQ = {
       a: "Yes. ReachBox is open source and runs with Docker against your own Postgres and Redis.",
     },
   ],
+  outro: "Still have a question? Email the team, or start free and see it for yourself.",
   /** Placeholder address on the product's sample domain. Replace with a real inbox. */
-  contact: { label: "Still stuck? Email the team", href: "mailto:hello@reachbox.dev" },
+  contact: { label: "Email the team", href: "mailto:hello@reachbox.dev" },
 } as const;

@@ -1,6 +1,5 @@
 export * from "./faq-thread";
 export * from "./feature-bento";
-export * from "./final-cta";
 export * from "./hero";
 export * from "./how-it-works";
 export * from "./integrations";

@@ -17,6 +17,7 @@ const LandingPage = lazyRouteComponent(
   "LandingPage",
 );
 const LoginPage = lazyRouteComponent(() => import("./features/auth/login-page"), "LoginPage");
+const SignupPage = lazyRouteComponent(() => import("./features/auth/login-page"), "SignupPage");
 const DashboardLayout = lazyRouteComponent(
   () => import("./features/dashboard/layout/dashboard-layout"),
   "DashboardLayout",
@@ -52,6 +53,11 @@ const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
   component: LoginPage,
+});
+const signupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/signup",
+  component: SignupPage,
 });
 
 const appRoute = createRoute({
@@ -112,6 +118,7 @@ const composeRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   landingRoute,
   loginRoute,
+  signupRoute,
   appRoute.addChildren([
     dashboardRoute,
     scheduledRoute,

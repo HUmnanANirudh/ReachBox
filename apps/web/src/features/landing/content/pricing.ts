@@ -24,7 +24,7 @@ export const PRICING = {
       blurb: "Hosted for you, for one sender.",
       features: ["1 sending mailbox", "Up to 5,000 emails a month", "Email support"],
       cta: "Start free",
-      href: "/login",
+      href: "/signup",
       highlight: true,
     },
     {
@@ -33,7 +33,7 @@ export const PRICING = {
       blurb: "For outbound teams running several senders.",
       features: ["Up to 10 mailboxes", "Up to 50,000 emails a month", "Slack alerts"],
       cta: "Start free",
-      href: "/login",
+      href: "/signup",
       highlight: false,
     },
   ],

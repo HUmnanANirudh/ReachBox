@@ -1,0 +1,37 @@
+/*
+ * FAQ chat: bubbles pop in from their sender's corner and typing dots pulse. Played by useChatPlayback; CSS only does the motion.
+ */
+.chat-in {
+  transform-origin: bottom left;
+  animation: chat-in 360ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+[data-side="me"].chat-in {
+  transform-origin: bottom right;
+}
+@keyframes chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+}
+[data-typing-dot] {
+  animation: typing-dot 1s ease-in-out infinite;
+}
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-in,
+  [data-typing-dot] {
+    animation: none;
+  }
+}
