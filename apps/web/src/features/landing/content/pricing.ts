@@ -1,9 +1,5 @@
 export type Billing = "monthly" | "yearly";
 
-/*
- * Prices are a proposal, not a published price list. Confirm before launch.
- * Yearly = 10 × monthly (two months free).
- */
 export const PRICING = {
   title: "Free to self-host. Simple when we host it.",
   yearlyNote: "2 months free",

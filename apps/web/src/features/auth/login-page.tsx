@@ -22,12 +22,6 @@ function AuthPage({ mode }: { mode: AuthMode }) {
         <AuthShowcase />
       </div>
       <main className="flex flex-col">
-        <header className="flex h-14 items-center px-3">
-          <Link to="/" className={buttonStyles({ variant: "ghost", size: "sm" })}>
-            <Icon icon={ArrowLeft01Icon} size={14} />
-            Back to site
-          </Link>
-        </header>
         <div className="flex flex-1 items-center justify-center px-6 pb-14">
           <AuthForm
             key={mode}

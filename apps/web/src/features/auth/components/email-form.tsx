@@ -94,7 +94,6 @@ export function EmailForm({
         label="Password"
         htmlFor="password"
         error={errors.password}
-        hint={mode === "signup" ? `At least ${MIN_PASSWORD} characters.` : undefined}
       >
         <PasswordInput
           id="password"
