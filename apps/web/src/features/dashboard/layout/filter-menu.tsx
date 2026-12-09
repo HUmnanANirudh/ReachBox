@@ -10,7 +10,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components";
 import { useDismiss } from "@/hooks";
 import { cn } from "@/lib";
-import { activeFilterCount, type ListSearch } from "../emails";
+import { activeFilterCount, type ListPath, type ListSearch } from "../emails";
 
 const outcomes: { value: SentOutcome | undefined; label: string; dot?: string }[] = [
   { value: undefined, label: "All statuses" },
@@ -19,7 +19,7 @@ const outcomes: { value: SentOutcome | undefined; label: string; dot?: string }[
 ];
 
 /** Starred filter on both lists; sent/failed only on the Sent list. Lives in the URL. */
-export function FilterMenu({ listPath }: { listPath: "/scheduled" | "/sent" }) {
+export function FilterMenu({ listPath }: { listPath: ListPath }) {
   const search: ListSearch = useSearch({ strict: false });
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);

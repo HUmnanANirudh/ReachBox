@@ -2,20 +2,14 @@ import { Alert02Icon, ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { updateEmailSchema, type Attachment, type Email } from "@reachbox/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
-import { buttonStyles, Icon, Skeleton, useToast } from "@/components";
+import { buttonStyles, Icon, Skeleton, Spinner, useToast } from "@/components";
 import { EmailLockedError } from "@/api";
 import { useEmail, useUpdateEmail } from "@/hooks";
-import { formatSendTime, sanitizeHtml } from "@/lib";
-import { EmailLoadError, EmptyState, StatusBadge } from "../emails";
+import { cn, formatSendTime, sanitizeHtml } from "@/lib";
+import { AttachmentCard, EmailLoadError, EmptyState, StatusBadge } from "../emails";
 import { AttachButton } from "./attach-button";
-import {
-  AttachmentList,
-  BodyField,
-  ComposeHeader,
-  ComposeRow,
-  SubjectRow,
-  useFieldErrors,
-} from "./compose-fields";
+import { ComposeRow, sendButtonStyles, useFieldErrors } from "./compose-fields";
+import { RichEditor } from "./rich-editor";
 import { SchedulePicker, toLocalInput } from "./schedule-picker";
 import { toAttachment, useAttachments } from "./use-attachments";
 
@@ -116,26 +110,26 @@ function EditForm({ email }: { email: Email }) {
         Back to email
       </Link>
 
-      <div className="mt-3">
-        <ComposeHeader
-          title="Edit email"
-          submitLabel="Save changes"
-          pendingLabel="Saving…"
-          pending={update.isPending}
-        >
-          <AttachButton count={kept.length + added.files.length} onPick={added.add} />
-          <SchedulePicker
-            value={sendAt}
-            open={pickerOpen}
-            error={errors.scheduledAt}
-            onOpenChange={setPickerOpen}
-            onChange={(v) => {
-              setSendAt(v);
-              clearError("scheduledAt");
-            }}
-          />
-        </ComposeHeader>
-      </div>
+      <header className="mt-3 flex items-center gap-1">
+        <h1 className="flex-1 text-lg font-semibold tracking-[-0.02em] text-zinc-900 sm:text-xl">
+          Edit email
+        </h1>
+        <AttachButton count={kept.length + added.files.length} onPick={added.add} />
+        <SchedulePicker
+          value={sendAt}
+          open={pickerOpen}
+          error={errors.scheduledAt}
+          onOpenChange={setPickerOpen}
+          onChange={(v) => {
+            setSendAt(v);
+            clearError("scheduledAt");
+          }}
+        />
+        <button type="submit" disabled={update.isPending} className={cn(sendButtonStyles, "ml-2")}>
+          {update.isPending && <Spinner size={14} />}
+          {update.isPending ? "Saving…" : "Save changes"}
+        </button>
+      </header>
 
       <div className="mx-auto mt-6 max-w-3xl">
         <ComposeRow label="From" htmlFor="from">
@@ -151,31 +145,68 @@ function EditForm({ email }: { email: Email }) {
             <StatusBadge status={email.status} />
           </div>
         </ComposeRow>
-        <SubjectRow
-          value={subject}
+        <ComposeRow
+          label="Subject"
+          htmlFor="subject"
           error={errors.subject}
-          onChange={(v) => {
-            setSubject(v);
-            clearError("subject");
-          }}
-        />
+          errorId="subject-error"
+          bordered
+        >
+          <input
+            id="subject"
+            value={subject}
+            onChange={(e) => {
+              setSubject(e.target.value);
+              clearError("subject");
+            }}
+            placeholder="Subject"
+            aria-invalid={!!errors.subject}
+            aria-describedby={errors.subject ? "subject-error" : undefined}
+            className="h-10 w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none"
+          />
+        </ComposeRow>
 
         <div className="mt-4">
-          <BodyField
+          <RichEditor
+            id="body"
             initialHtml={initialHtml}
-            error={errors.body}
+            placeholder="Write your email…"
+            invalid={!!errors.body}
+            describedBy={errors.body ? "body-error" : undefined}
             onChange={(html) => {
               setBody(html);
               if (html) clearError("body");
             }}
           />
         </div>
-        <AttachmentList
-          kept={kept}
-          onRemoveKept={(a) => setKept((current) => current.filter((k) => k !== a))}
-          picked={added}
-          error={errors.attachments}
-        />
+        {errors.body && (
+          <p id="body-error" className="mt-1.5 text-[13px] text-red-600">
+            {errors.body}
+          </p>
+        )}
+
+        {kept.length + added.files.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {kept.map((a) => (
+              <AttachmentCard
+                key={`kept-${a.name}`}
+                attachment={a}
+                onRemove={() => setKept((current) => current.filter((k) => k !== a))}
+              />
+            ))}
+            {added.files.map((f) => (
+              <AttachmentCard
+                key={f.id}
+                attachment={toAttachment(f)}
+                previewUrl={f.previewUrl}
+                onRemove={() => added.remove(f.id)}
+              />
+            ))}
+          </div>
+        )}
+        {(errors.attachments ?? added.error) && (
+          <p className="mt-2 text-[13px] text-red-600">{errors.attachments ?? added.error}</p>
+        )}
       </div>
     </form>
   );

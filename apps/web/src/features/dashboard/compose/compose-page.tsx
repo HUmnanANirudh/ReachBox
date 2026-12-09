@@ -1,23 +1,16 @@
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-import { scheduleEmailsSchema } from "@reachbox/shared";
+import { scheduleEmailsSchema, sendTimeAt } from "@reachbox/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { Icon, useToast } from "@/components";
+import { Icon, Spinner, useToast } from "@/components";
 import { useScheduleEmails } from "@/hooks";
-import { formatSendTime, formatTime, pluralize } from "@/lib";
+import { cn, formatSendTime, formatTime, pluralize } from "@/lib";
 import { mockSenders } from "@/mocks";
+import { AttachmentCard } from "../emails";
 import { AttachButton } from "./attach-button";
-import {
-  AttachmentList,
-  BodyField,
-  ComposeHeader,
-  ComposeRow,
-  NumberField,
-  SubjectRow,
-  useFieldErrors,
-} from "./compose-fields";
-import { estimatePacing } from "./pacing";
+import { ComposeRow, NumberField, sendButtonStyles, useFieldErrors } from "./compose-fields";
 import { RecipientField, type UploadedList } from "./recipient-field";
+import { RichEditor } from "./rich-editor";
 import { defaultStart, SchedulePicker } from "./schedule-picker";
 import { toAttachment, useAttachments } from "./use-attachments";
 
@@ -44,9 +37,9 @@ export function ComposePage() {
   const start = startAt ? new Date(startAt) : null;
   const delayMs = Math.round(Number(delaySeconds) * 1000);
   const limit = Number(hourlyLimit);
-  const pacing =
+  const lastSendAt =
     recipients.length > 1 && start && delayMs >= 0 && limit > 0
-      ? estimatePacing(recipients.length, start, delayMs, limit)
+      ? sendTimeAt(recipients.length - 1, start, delayMs, limit)
       : null;
 
   function onSubmit(e: FormEvent) {
@@ -86,13 +79,13 @@ export function ComposePage() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto w-full max-w-4xl px-6 pt-6 pb-16">
-      <ComposeHeader
-        title="Compose new email"
-        submitLabel="Send later"
-        pendingLabel="Scheduling…"
-        pending={schedule.isPending}
-      >
+      <header className="flex items-center gap-1">
+        <h1 className="flex-1 text-lg font-semibold tracking-[-0.02em] text-zinc-900 sm:text-xl">
+          Compose new email
+        </h1>
+
         <AttachButton count={attachments.files.length} onPick={attachments.add} />
+
         <SchedulePicker
           value={startAt}
           open={pickerOpen}
@@ -103,7 +96,16 @@ export function ComposePage() {
             clearError("startAt");
           }}
         />
-      </ComposeHeader>
+
+        <button
+          type="submit"
+          disabled={schedule.isPending}
+          className={cn(sendButtonStyles, "ml-2")}
+        >
+          {schedule.isPending && <Spinner size={14} />}
+          {schedule.isPending ? "Scheduling…" : "Send later"}
+        </button>
+      </header>
 
       <div className="mx-auto mt-6 max-w-3xl">
         <ComposeRow label="From" htmlFor="sender">
@@ -147,14 +149,26 @@ export function ComposePage() {
           />
         </ComposeRow>
 
-        <SubjectRow
-          value={subject}
+        <ComposeRow
+          label="Subject"
+          htmlFor="subject"
           error={errors.subject}
-          onChange={(v) => {
-            setSubject(v);
-            clearError("subject");
-          }}
-        />
+          errorId="subject-error"
+          bordered
+        >
+          <input
+            id="subject"
+            value={subject}
+            onChange={(e) => {
+              setSubject(e.target.value);
+              clearError("subject");
+            }}
+            placeholder="Subject"
+            aria-invalid={!!errors.subject}
+            aria-describedby={errors.subject ? "subject-error" : undefined}
+            className="h-10 w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none"
+          />
+        </ComposeRow>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
           <NumberField
@@ -181,12 +195,12 @@ export function ComposePage() {
               clearError("hourlyLimit");
             }}
           />
-          {pacing && (
+          {lastSendAt && (
             <p className="text-[13px] text-zinc-500 tabular-nums sm:ml-auto">
               {pluralize(recipients.length, "email")} · last one ≈{" "}
-              {pacing.lastSendAt.toDateString() === start?.toDateString()
-                ? formatTime(pacing.lastSendAt)
-                : formatSendTime(pacing.lastSendAt.toISOString())}
+              {lastSendAt.toDateString() === start?.toDateString()
+                ? formatTime(lastSendAt)
+                : formatSendTime(lastSendAt.toISOString())}
             </p>
           )}
         </div>
@@ -196,14 +210,37 @@ export function ComposePage() {
           </p>
         )}
 
-        <BodyField
-          error={errors.body}
+        <RichEditor
+          id="body"
+          placeholder="Write your email…"
+          invalid={!!errors.body}
+          describedBy={errors.body ? "body-error" : undefined}
           onChange={(html) => {
             setBody(html);
             if (html) clearError("body");
           }}
         />
-        <AttachmentList picked={attachments} error={errors.attachments} />
+        {errors.body && (
+          <p id="body-error" className="mt-1.5 text-[13px] text-red-600">
+            {errors.body}
+          </p>
+        )}
+
+        {attachments.files.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {attachments.files.map((f) => (
+              <AttachmentCard
+                key={f.id}
+                attachment={toAttachment(f)}
+                previewUrl={f.previewUrl}
+                onRemove={() => attachments.remove(f.id)}
+              />
+            ))}
+          </div>
+        )}
+        {(errors.attachments ?? attachments.error) && (
+          <p className="mt-2 text-[13px] text-red-600">{errors.attachments ?? attachments.error}</p>
+        )}
       </div>
     </form>
   );

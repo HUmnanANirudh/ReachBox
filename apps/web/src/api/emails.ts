@@ -5,6 +5,7 @@ import {
   type Paginated,
   type ScheduleEmailsInput,
   type UpdateEmailInput,
+  sendTimeAt,
 } from "@reachbox/shared";
 import { mockEmailStore } from "@/mocks";
 
@@ -27,6 +28,11 @@ export class EmailLockedError extends Error {
 }
 
 const latency = (ms = 450) => new Promise((resolve) => setTimeout(resolve, ms));
+const findEmail = (id: string) => {
+  const email = mockEmailStore.find((e) => e.id === id);
+  if (!email) throw new EmailNotFoundError(id);
+  return email;
+};
 const countIn = (statuses: readonly string[]) =>
   mockEmailStore.filter((e) => statuses.includes(e.status)).length;
 
@@ -70,9 +76,7 @@ export const emailsApi = {
 
   async get(id: string): Promise<Email> {
     await latency(250);
-    const email = mockEmailStore.find((e) => e.id === id);
-    if (!email) throw new EmailNotFoundError(id);
-    return { ...email };
+    return { ...findEmail(id) };
   },
 
   async counts(): Promise<Record<EmailListQuery["status"], number>> {
@@ -85,15 +89,12 @@ export const emailsApi = {
 
   async setStarred(id: string, starred: boolean): Promise<void> {
     await latency(200);
-    const email = mockEmailStore.find((e) => e.id === id);
-    if (!email) throw new Error("Email not found");
-    email.starred = starred;
+    findEmail(id).starred = starred;
   },
 
   async update(id: string, input: UpdateEmailInput): Promise<Email> {
     await latency(500);
-    const email = mockEmailStore.find((e) => e.id === id);
-    if (!email) throw new EmailNotFoundError(id);
+    const email = findEmail(id);
     if (email.status !== "scheduled") throw new EmailLockedError();
     Object.assign(email, input);
     return { ...email };
@@ -101,10 +102,8 @@ export const emailsApi = {
 
   async schedule(input: ScheduleEmailsInput): Promise<{ count: number }> {
     await latency(700);
-    const start = new Date(input.startAt).getTime();
+    const start = new Date(input.startAt);
     input.recipients.forEach((recipient, i) => {
-      const hour = Math.floor(i / input.hourlyLimit);
-      const slot = i % input.hourlyLimit;
       mockEmailStore.push({
         id: crypto.randomUUID(),
         sender: input.sender,
@@ -114,7 +113,7 @@ export const emailsApi = {
         status: "scheduled",
         starred: false,
         attachments: input.attachments,
-        scheduledAt: new Date(start + hour * 3_600_000 + slot * input.delayBetweenMs).toISOString(),
+        scheduledAt: sendTimeAt(i, start, input.delayBetweenMs, input.hourlyLimit).toISOString(),
         sentAt: null,
       });
     });

@@ -1,4 +1,5 @@
 import { MAX_ATTACHMENT_BYTES, type Attachment } from "@reachbox/shared";
+import { formatBytes } from "@/lib";
 import { useEffect, useRef, useState } from "react";
 
 export interface PickedFile {
@@ -42,7 +43,7 @@ export function useAttachments() {
     setFiles((current) => [...current, ...next]);
     setError(
       tooBig.length
-        ? `${tooBig.map((f) => f.name).join(", ")} ${tooBig.length === 1 ? "is" : "are"} over 10 MB`
+        ? `${tooBig.map((f) => f.name).join(", ")} ${tooBig.length === 1 ? "is" : "are"} over ${formatBytes(MAX_ATTACHMENT_BYTES)}`
         : undefined,
     );
   }
@@ -56,5 +57,5 @@ export function useAttachments() {
     setError(undefined);
   }
 
-  return { files, add, remove, error, setError };
+  return { files, add, remove, error };
 }

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Button, buttonStyles } from "@/components";
 import { EmailNotFoundError } from "@/api";
 import { EmptyState } from "./empty-state";
+import type { ListPath } from "./list-search";
 
 /** "Doesn't exist" (with a way back) or "couldn't load" (with retry) for a single email. */
 export function EmailLoadError({
@@ -13,7 +14,7 @@ export function EmailLoadError({
 }: {
   error: Error;
   onRetry: () => void;
-  backTo: "/scheduled" | "/sent";
+  backTo: ListPath;
   backLabel: string;
 }) {
   return error instanceof EmailNotFoundError ? (

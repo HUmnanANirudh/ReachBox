@@ -40,15 +40,15 @@ export function RecipientField({
 
   function commit(text: string) {
     const found = parseLeads(text);
-    const leftover = text.replace(/[^\s,;]+@[^\s,;]+/g, "").replace(/[\s,;]+/g, "");
     if (found.length) onTypedChange([...new Set([...typed, ...found])]);
-    if (leftover) {
-      onError(`“${text.trim()}” isn't a valid email address`);
-      setDraft(text.trim());
-    } else {
-      onError(null);
-      setDraft("");
-    }
+    // Anything parseLeads rejects (e.g. "a@b") stays in the box with an error.
+    const bad = text.split(/[\s,;]+/).filter((t) => t && !parseLeads(t).length);
+    onError(
+      bad.length
+        ? `“${bad.join(", ")}” ${bad.length === 1 ? "isn't a valid email address" : "aren't valid email addresses"}`
+        : null,
+    );
+    setDraft(bad.join(" "));
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {

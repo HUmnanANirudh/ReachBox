@@ -3,7 +3,7 @@ import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Icon, Kbd, Spinner } from "@/components";
 import { useDebouncedValue } from "@/hooks";
-import type { ListSearch } from "../emails";
+import type { ListPath, ListSearch } from "../emails";
 
 const DEBOUNCE_MS = 300;
 
@@ -11,7 +11,7 @@ const DEBOUNCE_MS = 300;
  * Typing updates local state immediately; the URL (?q=) and therefore the query
  * only change once typing pauses for DEBOUNCE_MS.
  */
-export function SearchBar({ listPath }: { listPath: "/scheduled" | "/sent" }) {
+export function SearchBar({ listPath }: { listPath: ListPath }) {
   const search: ListSearch = useSearch({ strict: false });
   const { q } = search;
   const pathname = useRouterState({ select: (s) => s.location.pathname });

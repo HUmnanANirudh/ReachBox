@@ -12,11 +12,10 @@ import { Button, buttonStyles, Icon } from "@/components";
 import { useEmails } from "@/hooks";
 import { EmailTable, EmailTableSkeleton } from "./email-table";
 import { EmptyState } from "./empty-state";
-import { activeFilterCount, toListQuery, type ListSearch } from "./list-search";
+import { activeFilterCount, LIST_PATHS, toListQuery, type ListSearch } from "./list-search";
 import { Pagination } from "./pagination";
 
 const titles: Record<EmailView, string> = { scheduled: "Scheduled", sent: "Sent" };
-const paths = { scheduled: "/scheduled", sent: "/sent" } as const;
 
 export function EmailListPage({ view }: { view: EmailView }) {
   const search: ListSearch = useSearch({ strict: false });
@@ -25,7 +24,7 @@ export function EmailListPage({ view }: { view: EmailView }) {
   const { data, isPending, isError, isPlaceholderData, refetch } = useEmails(query);
 
   const setSearch = (patch: Partial<ListSearch>) =>
-    navigate({ to: paths[view], search: { ...search, ...patch } });
+    navigate({ to: LIST_PATHS[view], search: { ...search, ...patch } });
   const filtered = activeFilterCount(search) > 0;
 
   return (
@@ -63,7 +62,7 @@ export function EmailListPage({ view }: { view: EmailView }) {
             action={
               <Button
                 variant="secondary"
-                onClick={() => navigate({ to: paths[view], search: { size: search.size } })}
+                onClick={() => navigate({ to: LIST_PATHS[view], search: { size: search.size } })}
               >
                 {search.q && filtered
                   ? "Clear search and filters"

@@ -3,8 +3,12 @@ import {
   PAGE_SIZES,
   SENT_OUTCOMES,
   type EmailListQuery,
+  type EmailView,
   type SentOutcome,
 } from "@reachbox/shared";
+
+export const LIST_PATHS = { scheduled: "/scheduled", sent: "/sent" } as const;
+export type ListPath = (typeof LIST_PATHS)[EmailView];
 
 /**
  * List state lives in the URL so back/forward, refresh and shared links keep it.

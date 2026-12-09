@@ -13,7 +13,8 @@ export function DashboardLayout() {
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   const menuOpen = openedOn === pathname;
   const setMenuOpen = (open: boolean) => setOpenedOn(open ? pathname : null);
-  const showSearch = pathname !== "/compose";
+  // Hidden on the forms (compose, edit): searching from one would drop unsaved changes.
+  const showSearch = pathname !== "/compose" && !pathname.endsWith("/edit");
   // Searching from an open email goes back to the list it came from.
   const listPath = pathname.startsWith("/sent") ? "/sent" : "/scheduled";
 

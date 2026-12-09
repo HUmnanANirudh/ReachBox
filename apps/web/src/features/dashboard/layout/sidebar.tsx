@@ -5,9 +5,10 @@ import { buttonStyles, Icon, Logo, UserAvatar } from "@/components";
 import { useEmailCounts } from "@/hooks";
 import { cn } from "@/lib";
 import { mockUser } from "@/mocks";
+import type { ListPath } from "../emails";
 
 interface NavItem {
-  to: "/scheduled" | "/sent";
+  to: ListPath;
   label: string;
   icon: IconSvgElement;
   countKey: "scheduled" | "sent";

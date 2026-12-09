@@ -7,14 +7,13 @@ import { useEmail } from "@/hooks";
 import { cn, formatSendTime, pluralize, sanitizeHtml } from "@/lib";
 import { AttachmentCard } from "./attachment-card";
 import { EmailLoadError } from "./email-load-error";
+import { LIST_PATHS } from "./list-search";
 import { StarButton } from "./star-button";
 import { StatusBadge } from "./status-badge";
 
-const listPath = { scheduled: "/scheduled", sent: "/sent" } as const;
-
 export function EmailDetailPage({ view, emailId }: { view: EmailView; emailId: string }) {
   const { data: email, isPending, isError, error, refetch } = useEmail(emailId);
-  const back = listPath[view];
+  const back = LIST_PATHS[view];
 
   return (
     <div className="mx-auto w-full max-w-3xl px-6 pt-5 pb-16">
