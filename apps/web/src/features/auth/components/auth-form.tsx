@@ -1,17 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { Button, Logo, Spinner } from "@/components";
 import { AUTH_COPY, type AuthMode } from "../content";
+import { EmailForm, type Credentials } from "./email-form";
 import { GoogleMark } from "./google-mark";
+import { OrDivider } from "./or-divider";
 
-/** Right half of the auth page: Google-only sign in / sign up. */
+export type AuthMethod = "google" | "email";
+
+/** Right half of the auth page: Google, or name/email/password, to sign in or sign up. */
 export function AuthForm({
   mode,
   pending,
-  onContinue,
+  onGoogle,
+  onEmail,
 }: {
   mode: AuthMode;
-  pending: boolean;
-  onContinue: () => void;
+  /** Which method is in flight, if any. Both are disabled while one runs. */
+  pending: AuthMethod | null;
+  onGoogle: () => void;
+  onEmail: (values: Credentials) => void;
 }) {
   const copy = AUTH_COPY[mode];
   return (
@@ -25,13 +32,25 @@ export function AuthForm({
       <Button
         variant="secondary"
         size="lg"
-        onClick={onContinue}
-        disabled={pending}
+        onClick={onGoogle}
+        disabled={pending !== null}
         className="mt-8 h-11 w-full text-[15px]"
       >
-        {pending ? <Spinner /> : <GoogleMark />}
-        {pending ? "Connecting to Google…" : copy.button}
+        {pending === "google" ? <Spinner /> : <GoogleMark />}
+        {pending === "google" ? "Connecting to Google…" : copy.button}
       </Button>
+
+      <div className="my-6">
+        <OrDivider />
+      </div>
+
+      <EmailForm
+        mode={mode}
+        submitLabel={copy.submit}
+        pending={pending === "email"}
+        disabled={pending !== null}
+        onSubmit={onEmail}
+      />
 
       <p className="mt-6 text-center text-sm text-zinc-500">
         {copy.switchPrompt}{" "}

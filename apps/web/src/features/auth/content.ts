@@ -16,6 +16,7 @@ export const AUTH_COPY: Record<
     title: string;
     lead: string;
     button: string;
+    submit: string;
     switchPrompt: string;
     switchLabel: string;
     switchTo: "/login" | "/signup";
@@ -23,16 +24,18 @@ export const AUTH_COPY: Record<
 > = {
   signin: {
     title: "Welcome back.",
-    lead: "Sign in with your Google account to see your schedule.",
+    lead: "Sign in to see your schedule.",
     button: "Continue with Google",
+    submit: "Sign in",
     switchPrompt: "New to ReachBox?",
     switchLabel: "Create an account",
     switchTo: "/signup",
   },
   signup: {
     title: "Create your account.",
-    lead: "Start free with your Google account. Your first campaign takes minutes.",
+    lead: "Start free. Your first campaign takes minutes.",
     button: "Sign up with Google",
+    submit: "Create account",
     switchPrompt: "Already have an account?",
     switchLabel: "Sign in",
     switchTo: "/login",
