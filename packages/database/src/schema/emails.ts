@@ -1,4 +1,13 @@
-import { index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const emailStatus = pgEnum("email_status", ["scheduled", "sending", "sent", "failed"]);
 
@@ -13,6 +22,7 @@ export const emails = pgTable(
     subject: text().notNull(),
     body: text().notNull(),
     status: emailStatus().notNull().default("scheduled"),
+    starred: boolean().notNull().default(false),
     scheduledAt: timestamp({ withTimezone: true }).notNull(),
     sentAt: timestamp({ withTimezone: true }),
     attempts: integer().notNull().default(0),

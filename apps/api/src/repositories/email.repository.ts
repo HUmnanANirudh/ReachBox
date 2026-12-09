@@ -3,7 +3,9 @@ import {
   desc,
   emails,
   eq,
+  ilike,
   inArray,
+  or,
   type Database,
   type NewEmailRow,
 } from "@reachbox/database";
@@ -11,11 +13,18 @@ import type { EmailStatus } from "@reachbox/shared";
 
 export function createEmailRepository(db: Database) {
   return {
-    findByUserAndStatuses(userId: string, statuses: EmailStatus[]) {
+    findByUser(userId: string, statuses: readonly EmailStatus[], q?: string) {
+      const search = q ? `%${q}%` : undefined;
       return db
         .select()
         .from(emails)
-        .where(and(eq(emails.userId, userId), inArray(emails.status, statuses)))
+        .where(
+          and(
+            eq(emails.userId, userId),
+            inArray(emails.status, [...statuses]),
+            search ? or(ilike(emails.recipient, search), ilike(emails.subject, search)) : undefined,
+          ),
+        )
         .orderBy(desc(emails.scheduledAt));
     },
 

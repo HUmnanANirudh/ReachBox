@@ -1,5 +1,7 @@
-export function Spinner() {
-  return (
-    <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-green-600" />
-  );
+import { Loading03Icon } from "@hugeicons/core-free-icons";
+import { cn } from "@/lib";
+import { Icon } from "./icon";
+
+export function Spinner({ className, size = 16 }: { className?: string; size?: number }) {
+  return <Icon icon={Loading03Icon} size={size} className={cn("animate-spin", className)} />;
 }

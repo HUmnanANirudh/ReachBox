@@ -1,14 +1,44 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { EmailListQuery } from "@reachbox/shared";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Email, EmailListQuery } from "@reachbox/shared";
 import { emailsApi } from "@/api";
 
 export const emailKeys = {
   all: ["emails"] as const,
-  list: (status: EmailListQuery["status"]) => [...emailKeys.all, status] as const,
+  list: (query: EmailListQuery) => [...emailKeys.all, "list", query] as const,
+  counts: () => [...emailKeys.all, "counts"] as const,
 };
 
-export function useEmails(status: EmailListQuery["status"]) {
-  return useQuery({ queryKey: emailKeys.list(status), queryFn: () => emailsApi.list(status) });
+export function useEmails(query: EmailListQuery) {
+  return useQuery({
+    queryKey: emailKeys.list(query),
+    queryFn: () => emailsApi.list(query),
+    // Keep the current rows on screen while a new search loads.
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useEmailCounts() {
+  return useQuery({ queryKey: emailKeys.counts(), queryFn: emailsApi.counts });
+}
+
+/** Optimistic star toggle: the icon flips instantly and rolls back on error. */
+export function useToggleStar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, starred }: { id: string; starred: boolean }) =>
+      emailsApi.setStarred(id, starred),
+    onMutate: async ({ id, starred }) => {
+      await qc.cancelQueries({ queryKey: emailKeys.all });
+      const snapshot = qc.getQueriesData<Email[]>({ queryKey: [...emailKeys.all, "list"] });
+      qc.setQueriesData<Email[]>({ queryKey: [...emailKeys.all, "list"] }, (rows) =>
+        rows?.map((row) => (row.id === id ? { ...row, starred } : row)),
+      );
+      return { snapshot };
+    },
+    onError: (_error, _vars, context) => {
+      context?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data));
+    },
+  });
 }
 
 export function useScheduleEmails() {

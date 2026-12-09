@@ -318,16 +318,22 @@ The counters live in Redis and are atomic (`INCR`), so the limit holds across an
 
 ### Frontend
 
-| Feature                                                                                        | Status             |
-| ---------------------------------------------------------------------------------------------- | ------------------ |
-| Google login via Neon Auth (real OAuth)                                                        | ✅                 |
-| Session-gated app (login vs dashboard)                                                         | ✅                 |
-| Header with user name, email, avatar and logout                                                | ✅ (unstyled)      |
-| axios client that attaches the JWT; TanStack Query hooks                                       | ✅                 |
-| Reusable UI components (Button, Spinner)                                                       | ✅                 |
-| Dashboard layout matching Figma                                                                | 🚧                 |
-| Scheduled / Sent tabs with tables                                                              | 🚧                 |
-| Loading and empty states                                                                       | 🚧 (Spinner ready) |
-| Compose modal: subject, body, CSV/text lead upload with count, start time, delay, hourly limit | 🚧                 |
-| Error toasts                                                                                   | 🚧                 |
-| Connect Slack button                                                                           | 🚧                 |
+The frontend is currently a **clickable prototype**. Every screen is built and the buttons move between them, but nothing calls the API or Neon Auth yet; all data comes from an in-memory mock (`apps/web/src/mocks`) with simulated latency.
+
+| Feature                                                                                          | Status                     |
+| ------------------------------------------------------------------------------------------------ | -------------------------- |
+| Landing page with a live-rendered product preview                                                | ✅                         |
+| Login screen (Continue with Google)                                                              | ✅ prototype, no OAuth     |
+| Real Google OAuth via Neon Auth                                                                  | 🚧 client ready, not wired |
+| Dashboard layout: sidebar (Compose, Scheduled, Sent, profile + logout), top bar                  | ✅                         |
+| Scheduled / Sent tables: rows with bottom borders only, send time, status                        | ✅                         |
+| Star / unstar emails (optimistic update with rollback)                                           | ✅                         |
+| Search with 300 ms debounce, stored in the URL (`?q=`), match highlighting, `/` to focus         | ✅                         |
+| Loading skeletons, empty states (no emails, no search results), error state with retry           | ✅                         |
+| Compose page: subject, body, CSV/text upload with address count, start time, delay, hourly limit | ✅                         |
+| Live pacing summary (emails per hour, estimated last send)                                       | ✅                         |
+| Form validation with the shared zod schema, success/error toasts                                 | ✅                         |
+| Responsive layout with mobile drawer                                                             | ✅                         |
+| Logo generated with boring-avatars; icons from Hugeicons                                         | ✅                         |
+| Wire screens to the real API and Neon Auth                                                       | 🚧                         |
+| Connect Slack button                                                                             | 🚧                         |

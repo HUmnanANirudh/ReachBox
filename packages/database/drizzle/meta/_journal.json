@@ -8,6 +8,13 @@
       "when": 1796811659961,
       "tag": "0000_familiar_starhawk",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796815806119,
+      "tag": "0001_ancient_toxin",
+      "breakpoints": true
     }
   ]
 }
