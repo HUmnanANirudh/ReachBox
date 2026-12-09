@@ -330,6 +330,10 @@ The frontend is currently a **clickable prototype**. Every screen is built and t
 | Star / unstar emails (optimistic update with rollback)                                           | ✅                         |
 | Open an email (`/scheduled/:id`, `/sent/:id`): sender, recipient, time, body, attachments        | ✅                         |
 | Search with 300 ms debounce, stored in the URL (`?q=`), match highlighting, `/` to focus         | ✅                         |
+| Filters next to search: starred (both lists), sent / failed (Sent list), shown as chips          | ✅                         |
+| Pagination: 5 per page by default, 5 / 10 / 20 / 50 selectable, kept in the URL                  | ✅                         |
+| Sticky table header; only the rows scroll, pagination stays at the bottom                        | ✅                         |
+| Edit an email while it's still scheduled (subject, body, send time, attachments)                 | ✅                         |
 | Loading skeletons, empty states (no emails, no search results), error state with retry           | ✅                         |
 | Compose: From mailbox, To chips + CSV/text list upload, subject, delay, hourly limit             | ✅                         |
 | Rich-text editor (bold, italic, underline, size, alignment, lists, indent, quote, strikethrough) | ✅                         |

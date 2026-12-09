@@ -3,6 +3,7 @@ import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Icon, Kbd, Spinner } from "@/components";
 import { useDebouncedValue } from "@/hooks";
+import type { ListSearch } from "../emails";
 
 const DEBOUNCE_MS = 300;
 
@@ -11,7 +12,8 @@ const DEBOUNCE_MS = 300;
  * only change once typing pauses for DEBOUNCE_MS.
  */
 export function SearchBar({ listPath }: { listPath: "/scheduled" | "/sent" }) {
-  const { q } = useSearch({ strict: false });
+  const search: ListSearch = useSearch({ strict: false });
+  const { q } = search;
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -33,8 +35,13 @@ export function SearchBar({ listPath }: { listPath: "/scheduled" | "/sent" }) {
     lastDebounced.current = debounced;
     const next = debounced.trim() || undefined;
     if (next === q) return;
-    void navigate({ to: listPath, search: { q: next }, replace: pathname === listPath });
-  }, [debounced, q, navigate, pathname, listPath]);
+    // New search terms start from page 1; filters and page size carry over.
+    void navigate({
+      to: listPath,
+      search: pathname === listPath ? { ...search, q: next, page: undefined } : { q: next },
+      replace: pathname === listPath,
+    });
+  }, [debounced, q, search, navigate, pathname, listPath]);
 
   // "/" focuses search from anywhere outside a text field.
   useEffect(() => {

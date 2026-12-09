@@ -20,22 +20,34 @@ export const attachmentSchema = z.object({
 export const MAX_ATTACHMENTS = 10;
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
+const subjectSchema = z.string().trim().min(1, "Add a subject").max(255);
+const bodySchema = z.string().trim().min(1, "Write the email body");
+const attachmentsSchema = z
+  .array(attachmentSchema)
+  .max(MAX_ATTACHMENTS, `Attach up to ${MAX_ATTACHMENTS} files`)
+  .refine(
+    (files) => files.every((f) => f.size <= MAX_ATTACHMENT_BYTES),
+    "Each attachment must be 10 MB or smaller",
+  );
+
 /** Request body for POST /emails/schedule — validated on both web (form) and api (middleware). */
 export const scheduleEmailsSchema = z.object({
   sender: z.email("Pick a sender"),
-  subject: z.string().trim().min(1, "Add a subject").max(255),
-  body: z.string().trim().min(1, "Write the email body"),
+  subject: subjectSchema,
+  body: bodySchema,
   recipients: z.array(z.email()).min(1, "Add at least one recipient or upload a list"),
   startAt: z.iso.datetime({ message: "Pick a start time" }),
   delayBetweenMs: z.number().int().min(0, "Delay can't be negative"),
   hourlyLimit: z.number().int().positive("Hourly limit must be at least 1"),
-  attachments: z
-    .array(attachmentSchema)
-    .max(MAX_ATTACHMENTS, `Attach up to ${MAX_ATTACHMENTS} files`)
-    .refine(
-      (files) => files.every((f) => f.size <= MAX_ATTACHMENT_BYTES),
-      "Each attachment must be 10 MB or smaller",
-    ),
+  attachments: attachmentsSchema,
+});
+
+/** Request body for PATCH /emails/:id. Only emails still in "scheduled" can change. */
+export const updateEmailSchema = z.object({
+  subject: subjectSchema,
+  body: bodySchema,
+  scheduledAt: z.iso.datetime({ message: "Pick a send time" }),
+  attachments: attachmentsSchema,
 });
 
 /** Single email as returned by the API. */
@@ -52,7 +64,24 @@ export const emailSchema = z.object({
   sentAt: z.iso.datetime().nullable(),
 });
 
+export const PAGE_SIZES = [5, 10, 20, 50] as const;
+export const DEFAULT_PAGE_SIZE = 5;
+
+/** Narrows the Sent view to delivered or failed emails. */
+export const sentOutcomeSchema = z.enum(["sent", "failed"]);
+
+/** GET /emails query string. Values arrive as strings, hence the coercion. */
 export const emailListQuerySchema = z.object({
   status: emailViewSchema,
   q: z.string().trim().max(200).optional(),
+  starred: z.stringbool().optional(),
+  outcome: sentOutcomeSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .refine((n) => (PAGE_SIZES as readonly number[]).includes(n), {
+      message: `Page size must be one of ${PAGE_SIZES.join(", ")}`,
+    })
+    .default(DEFAULT_PAGE_SIZE),
 });

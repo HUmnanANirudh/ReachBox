@@ -6,6 +6,8 @@ import type {
   emailStatusSchema,
   emailViewSchema,
   scheduleEmailsSchema,
+  sentOutcomeSchema,
+  updateEmailSchema,
 } from "../schemas/email";
 
 export type EmailStatus = z.infer<typeof emailStatusSchema>;
@@ -13,6 +15,8 @@ export type ScheduleEmailsInput = z.infer<typeof scheduleEmailsSchema>;
 export type Email = z.infer<typeof emailSchema>;
 export type EmailListQuery = z.infer<typeof emailListQuerySchema>;
 export type EmailView = z.infer<typeof emailViewSchema>;
+export type UpdateEmailInput = z.infer<typeof updateEmailSchema>;
+export type SentOutcome = z.infer<typeof sentOutcomeSchema>;
 export type Attachment = z.infer<typeof attachmentSchema>;
 
 /** Payload stored on each BullMQ job. */

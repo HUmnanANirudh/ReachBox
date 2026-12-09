@@ -1,60 +1,43 @@
 import {
   Alert02Icon,
   Clock01Icon,
+  FilterHorizontalIcon,
   PencilEdit02Icon,
   Search01Icon,
   SentIcon,
 } from "@hugeicons/core-free-icons";
-import type { EmailView } from "@reachbox/shared";
+import { DEFAULT_PAGE_SIZE, type EmailView } from "@reachbox/shared";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Button, buttonStyles, Icon } from "@/components";
 import { useEmails } from "@/hooks";
-import { pluralize } from "@/lib";
 import { EmailTable, EmailTableSkeleton } from "./email-table";
 import { EmptyState } from "./empty-state";
+import { activeFilterCount, toListQuery, type ListSearch } from "./list-search";
+import { Pagination } from "./pagination";
 
-const copy: Record<EmailView, { title: string; description: string }> = {
-  scheduled: {
-    title: "Scheduled",
-    description: "Queued emails, next to send first.",
-  },
-  sent: {
-    title: "Sent",
-    description: "Delivered and failed emails, most recent first.",
-  },
-};
+const titles: Record<EmailView, string> = { scheduled: "Scheduled", sent: "Sent" };
+const paths = { scheduled: "/scheduled", sent: "/sent" } as const;
 
 export function EmailListPage({ view }: { view: EmailView }) {
-  const { q } = useSearch({ strict: false });
+  const search: ListSearch = useSearch({ strict: false });
   const navigate = useNavigate();
-  const {
-    data: emails,
-    isPending,
-    isError,
-    isPlaceholderData,
-    refetch,
-  } = useEmails({
-    status: view,
-    q,
-  });
+  const query = toListQuery(view, search);
+  const { data, isPending, isError, isPlaceholderData, refetch } = useEmails(query);
+
+  const setSearch = (patch: Partial<ListSearch>) =>
+    navigate({ to: paths[view], search: { ...search, ...patch } });
+  const filtered = activeFilterCount(search) > 0;
 
   return (
-    <div className="flex min-h-full flex-col">
-      <header className="flex items-end justify-between gap-4 px-6 pt-8 pb-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-[-0.02em] text-zinc-900">
-            {copy[view].title}
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            {emails ? `${pluralize(emails.length, "email")} · ` : ""}
-            {copy[view].description}
-          </p>
-        </div>
+    <div className="flex h-full flex-col">
+      <header className="shrink-0 px-6 pt-6 pb-3">
+        <h1 className="text-xl font-semibold tracking-[-0.02em] text-zinc-900">{titles[view]}</h1>
       </header>
 
-      <div className="px-3">
+      {/* Only the rows scroll; the column header sticks and pagination stays put. */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-3">
         {isPending ? (
-          <EmailTableSkeleton view={view} />
+          <EmailTableSkeleton view={view} rows={query.pageSize} />
         ) : isError ? (
           <EmptyState
             icon={Alert02Icon}
@@ -66,19 +49,27 @@ export function EmailListPage({ view }: { view: EmailView }) {
               </Button>
             }
           />
-        ) : emails.length > 0 ? (
-          <EmailTable view={view} emails={emails} query={q} stale={isPlaceholderData} />
-        ) : q ? (
+        ) : data.items.length > 0 ? (
+          <EmailTable view={view} emails={data.items} query={search.q} stale={isPlaceholderData} />
+        ) : search.q || filtered ? (
           <EmptyState
-            icon={Search01Icon}
-            title={`No results for “${q}”`}
-            description="Search matches recipient addresses and subjects."
+            icon={search.q ? Search01Icon : FilterHorizontalIcon}
+            title={search.q ? `No results for “${search.q}”` : "No emails match these filters"}
+            description={
+              search.q
+                ? "Search matches recipient addresses and subjects."
+                : "Try removing a filter to see more emails."
+            }
             action={
               <Button
                 variant="secondary"
-                onClick={() => navigate({ to: ".", search: { q: undefined } })}
+                onClick={() => navigate({ to: paths[view], search: { size: search.size } })}
               >
-                Clear search
+                {search.q && filtered
+                  ? "Clear search and filters"
+                  : search.q
+                    ? "Clear search"
+                    : "Clear filters"}
               </Button>
             }
           />
@@ -102,6 +93,20 @@ export function EmailListPage({ view }: { view: EmailView }) {
           />
         )}
       </div>
+
+      {data && data.total > 0 && (
+        <footer className="shrink-0 border-t border-zinc-200 px-4 py-2 md:px-6">
+          <Pagination
+            page={data.page}
+            pageSize={data.pageSize}
+            total={data.total}
+            onPageChange={(page) => setSearch({ page: page > 1 ? page : undefined })}
+            onPageSizeChange={(size) =>
+              setSearch({ size: size === DEFAULT_PAGE_SIZE ? undefined : size, page: undefined })
+            }
+          />
+        </footer>
+      )}
     </div>
   );
 }

@@ -19,10 +19,13 @@ import {
 import type { IconSvgElement } from "@hugeicons/react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Icon } from "@/components";
+import { useDismiss } from "@/hooks";
 import { cn } from "@/lib";
 
 interface RichEditorProps {
   id: string;
+  /** Starting content (editing an existing email). Already sanitized by the caller. */
+  initialHtml?: string;
   placeholder: string;
   invalid?: boolean;
   describedBy?: string;
@@ -51,9 +54,18 @@ function exec(command: string, value?: string) {
   document.execCommand(command, false, value);
 }
 
-export function RichEditor({ id, placeholder, invalid, describedBy, onChange }: RichEditorProps) {
+export function RichEditor({
+  id,
+  initialHtml,
+  placeholder,
+  invalid,
+  describedBy,
+  onChange,
+}: RichEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [empty, setEmpty] = useState(true);
+  const [empty, setEmpty] = useState(!initialHtml);
+  // Read once on mount: after that the DOM is the source of truth.
+  const initial = useRef(initialHtml);
   const [active, setActive] = useState<Partial<Record<Stateful, boolean>>>({});
   const [inQuote, setInQuote] = useState(false);
 
@@ -72,7 +84,8 @@ export function RichEditor({ id, placeholder, invalid, describedBy, onChange }: 
 
   // Every line lives in a <p>; an empty editor gets one back so typing never lands in a bare text node.
   useEffect(() => {
-    if (ref.current && !ref.current.innerHTML) ref.current.innerHTML = "<p><br></p>";
+    if (ref.current && !ref.current.innerHTML)
+      ref.current.innerHTML = initial.current || "<p><br></p>";
   }, []);
 
   function sync() {
@@ -258,21 +271,7 @@ function ToolMenu({
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: Event) => {
-      if (!wrapper.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useDismiss(wrapper, open, () => setOpen(false));
 
   return (
     <div ref={wrapper} className="relative">

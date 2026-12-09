@@ -1,4 +1,9 @@
-import { Alert02Icon, ArrowLeft01Icon, MailOpen01Icon } from "@hugeicons/core-free-icons";
+import {
+  Alert02Icon,
+  ArrowLeft01Icon,
+  MailOpen01Icon,
+  PencilEdit02Icon,
+} from "@hugeicons/core-free-icons";
 import type { Email, EmailView } from "@reachbox/shared";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
@@ -78,6 +83,16 @@ function EmailBody({ email }: { email: Email }) {
         <div className="flex shrink-0 items-center gap-3 pt-0.5">
           <StatusBadge status={email.status} />
           <StarButton id={email.id} starred={email.starred} />
+          {email.status === "scheduled" && (
+            <Link
+              to="/scheduled/$emailId/edit"
+              params={{ emailId: email.id }}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              <Icon icon={PencilEdit02Icon} size={14} />
+              Edit
+            </Link>
+          )}
         </div>
       </div>
 

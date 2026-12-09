@@ -1,5 +1,6 @@
 import { Clock01Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
+import { useDismiss } from "@/hooks";
 import { Button, Icon, Input } from "@/components";
 import { cn, formatSendTime } from "@/lib";
 
@@ -54,21 +55,7 @@ export function SchedulePicker({
   const date = value ? new Date(value) : null;
   const label = date && !Number.isNaN(date.getTime()) ? formatSendTime(date.toISOString()) : null;
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: Event) => {
-      if (!wrapper.current?.contains(e.target as Node)) onOpenChange(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onOpenChange(false);
-    };
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open, onOpenChange]);
+  useDismiss(wrapper, open, () => onOpenChange(false));
 
   return (
     <div ref={wrapper} className="relative">

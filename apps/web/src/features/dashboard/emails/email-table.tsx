@@ -1,5 +1,5 @@
 import type { Email, EmailView } from "@reachbox/shared";
-import { StarIcon } from "@hugeicons/core-free-icons";
+import { PencilEdit02Icon, StarIcon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 import { Icon, Skeleton } from "@/components";
 import { cn, formatSendTime, htmlToText } from "@/lib";
@@ -90,8 +90,22 @@ export function EmailTable({ view, emails, query, stale, readOnly }: EmailTableP
             >
               <time dateTime={timeOf(email, view)}>{formatSendTime(timeOf(email, view))}</time>
             </td>
-            <td className={cn(cell, "w-28 pr-4")}>
-              <StatusBadge status={email.status} />
+            <td className={cn(cell, "w-24 pr-2 sm:w-36")}>
+              <div className="flex items-center justify-between gap-2">
+                <StatusBadge status={email.status} />
+                {!readOnly && email.status === "scheduled" && (
+                  // Above the row link (z-10) so it edits instead of opening.
+                  <Link
+                    to="/scheduled/$emailId/edit"
+                    params={{ emailId: email.id }}
+                    aria-label={`Edit email to ${email.recipient}`}
+                    title="Edit"
+                    className="relative z-10 hidden size-7 place-items-center rounded-md text-zinc-500 sm:grid transition-[opacity,color] hover:bg-zinc-100 hover:text-zinc-900 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                  >
+                    <Icon icon={PencilEdit02Icon} size={15} />
+                  </Link>
+                )}
+              </div>
             </td>
           </tr>
         ))}
@@ -101,9 +115,11 @@ export function EmailTable({ view, emails, query, stale, readOnly }: EmailTableP
 }
 
 function TableHead({ view }: { view: EmailView }) {
-  const th = "h-9 px-3 text-left text-xs font-medium text-zinc-500";
+  // Sticky inside the scroll area; the inset shadow is the bottom rule (borders don't stick).
+  const th =
+    "sticky top-0 z-20 h-9 bg-white px-3 text-left text-xs font-medium text-zinc-500 shadow-[inset_0_-1px_0_var(--color-zinc-200)]";
   return (
-    <thead className="border-b border-zinc-200">
+    <thead>
       <tr>
         <th className={cn(th, "w-11 pl-2")}>
           <span className="sr-only">Starred</span>
@@ -113,7 +129,7 @@ function TableHead({ view }: { view: EmailView }) {
         <th className={cn(th, "hidden w-40 text-right sm:table-cell")}>
           {view === "sent" ? "Sent" : "Scheduled for"}
         </th>
-        <th className={cn(th, "w-28 pr-4")}>Status</th>
+        <th className={cn(th, "w-24 pr-2 sm:w-36")}>Status</th>
       </tr>
     </thead>
   );
@@ -138,7 +154,7 @@ export function EmailTableSkeleton({ view, rows = 8 }: { view: EmailView; rows?:
             <td className="hidden px-3 sm:table-cell">
               <Skeleton className="ml-auto h-3 w-24" />
             </td>
-            <td className="w-28 px-3">
+            <td className="w-24 px-3 sm:w-36">
               <Skeleton className="h-3 w-16" />
             </td>
           </tr>

@@ -1,5 +1,6 @@
 import {
   and,
+  asc,
   desc,
   emails,
   eq,
@@ -11,21 +12,37 @@ import {
 } from "@reachbox/database";
 import type { EmailStatus } from "@reachbox/shared";
 
+export interface EmailPageFilter {
+  statuses: readonly EmailStatus[];
+  q?: string;
+  starred?: boolean;
+  newestFirst: boolean;
+  limit: number;
+  offset: number;
+}
+
 export function createEmailRepository(db: Database) {
   return {
-    findByUser(userId: string, statuses: readonly EmailStatus[], q?: string) {
-      const search = q ? `%${q}%` : undefined;
-      return db
-        .select()
-        .from(emails)
-        .where(
-          and(
-            eq(emails.userId, userId),
-            inArray(emails.status, [...statuses]),
-            search ? or(ilike(emails.recipient, search), ilike(emails.subject, search)) : undefined,
-          ),
-        )
-        .orderBy(desc(emails.scheduledAt));
+    /** One page of a user's emails plus the total matching count, for pagination. */
+    async findPage(userId: string, filter: EmailPageFilter) {
+      const search = filter.q ? `%${filter.q}%` : undefined;
+      const where = and(
+        eq(emails.userId, userId),
+        inArray(emails.status, [...filter.statuses]),
+        filter.starred === undefined ? undefined : eq(emails.starred, filter.starred),
+        search ? or(ilike(emails.recipient, search), ilike(emails.subject, search)) : undefined,
+      );
+      const [rows, total] = await Promise.all([
+        db
+          .select()
+          .from(emails)
+          .where(where)
+          .orderBy(filter.newestFirst ? desc(emails.scheduledAt) : asc(emails.scheduledAt))
+          .limit(filter.limit)
+          .offset(filter.offset),
+        db.$count(emails, where),
+      ]);
+      return { rows, total };
     },
 
     insertMany(rows: NewEmailRow[]) {

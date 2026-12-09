@@ -3,6 +3,7 @@ import { Outlet, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon } from "@/components";
 import { cn } from "@/lib";
+import { FilterMenu } from "./filter-menu";
 import { SearchBar } from "./search-bar";
 import { Sidebar } from "./sidebar";
 
@@ -48,6 +49,7 @@ export function DashboardLayout() {
             <Icon icon={Menu01Icon} size={18} />
           </button>
           {showSearch && <SearchBar key={listPath} listPath={listPath} />}
+          {pathname === listPath && <FilterMenu key={listPath} listPath={listPath} />}
           <span className="ml-auto hidden rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-500 sm:inline">
             Prototype · sample data
           </span>

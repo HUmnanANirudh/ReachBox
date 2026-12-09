@@ -5,19 +5,18 @@ import {
   Outlet,
   redirect,
 } from "@tanstack/react-router";
-import { z } from "zod";
 import {
   ComposePage,
   DashboardLayout,
+  EditEmailPage,
   EmailDetailPage,
   EmailListPage,
+  listSearchSchema,
   LandingPage,
   LoginPage,
   NotFoundPage,
+  sentSearchSchema,
 } from "./features";
-
-/** ?q= is the (debounced) search term, validated like any other input. */
-const listSearch = z.object({ q: z.string().trim().max(200).optional().catch(undefined) });
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -51,13 +50,13 @@ const dashboardRoute = createRoute({
 const scheduledRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/scheduled",
-  validateSearch: listSearch,
+  validateSearch: listSearchSchema,
   component: () => <EmailListPage view="scheduled" />,
 });
 const sentRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/sent",
-  validateSearch: listSearch,
+  validateSearch: sentSearchSchema,
   component: () => <EmailListPage view="sent" />,
 });
 const scheduledEmailRoute = createRoute({
@@ -66,6 +65,14 @@ const scheduledEmailRoute = createRoute({
   component: function ScheduledEmail() {
     const { emailId } = scheduledEmailRoute.useParams();
     return <EmailDetailPage key={emailId} view="scheduled" emailId={emailId} />;
+  },
+});
+const editEmailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/scheduled/$emailId/edit",
+  component: function EditEmail() {
+    const { emailId } = editEmailRoute.useParams();
+    return <EditEmailPage key={emailId} emailId={emailId} />;
   },
 });
 const sentEmailRoute = createRoute({
@@ -89,6 +96,7 @@ const routeTree = rootRoute.addChildren([
     dashboardRoute,
     scheduledRoute,
     scheduledEmailRoute,
+    editEmailRoute,
     sentRoute,
     sentEmailRoute,
     composeRoute,

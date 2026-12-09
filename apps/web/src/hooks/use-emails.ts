@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Email, EmailListQuery } from "@reachbox/shared";
+import type { Email, EmailListQuery, Paginated, UpdateEmailInput } from "@reachbox/shared";
 import { EmailNotFoundError, emailsApi } from "@/api";
 
 export const emailKeys = {
@@ -39,11 +39,16 @@ export function useToggleStar() {
     onMutate: async ({ id, starred }) => {
       await qc.cancelQueries({ queryKey: emailKeys.all });
       const snapshot = [
-        ...qc.getQueriesData<Email[]>({ queryKey: [...emailKeys.all, "list"] }),
+        ...qc.getQueriesData<Paginated<Email>>({ queryKey: [...emailKeys.all, "list"] }),
         ...qc.getQueriesData<Email>({ queryKey: emailKeys.detail(id) }),
       ];
-      qc.setQueriesData<Email[]>({ queryKey: [...emailKeys.all, "list"] }, (rows) =>
-        rows?.map((row) => (row.id === id ? { ...row, starred } : row)),
+      qc.setQueriesData<Paginated<Email>>(
+        { queryKey: [...emailKeys.all, "list"] },
+        (page) =>
+          page && {
+            ...page,
+            items: page.items.map((row) => (row.id === id ? { ...row, starred } : row)),
+          },
       );
       qc.setQueryData<Email>(emailKeys.detail(id), (email) => email && { ...email, starred });
       return { snapshot };
@@ -51,6 +56,8 @@ export function useToggleStar() {
     onError: (_error, _vars, context) => {
       context?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data));
     },
+    // A "starred only" list must drop/gain rows once the server agrees.
+    onSettled: () => qc.invalidateQueries({ queryKey: [...emailKeys.all, "list"] }),
   });
 }
 
@@ -59,5 +66,16 @@ export function useScheduleEmails() {
   return useMutation({
     mutationFn: emailsApi.schedule,
     onSuccess: () => qc.invalidateQueries({ queryKey: emailKeys.all }),
+  });
+}
+
+export function useUpdateEmail(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: UpdateEmailInput) => emailsApi.update(id, input),
+    onSuccess: (email) => {
+      qc.setQueryData(emailKeys.detail(id), email);
+      return qc.invalidateQueries({ queryKey: [...emailKeys.all, "list"] });
+    },
   });
 }

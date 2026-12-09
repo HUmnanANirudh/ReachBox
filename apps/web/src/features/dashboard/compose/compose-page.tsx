@@ -1,17 +1,20 @@
-import { ArrowDown01Icon, Attachment01Icon } from "@hugeicons/core-free-icons";
-import { MAX_ATTACHMENT_BYTES, scheduleEmailsSchema, type Attachment } from "@reachbox/shared";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { scheduleEmailsSchema } from "@reachbox/shared";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { Icon, Spinner, useToast } from "@/components";
 import { useScheduleEmails } from "@/hooks";
 import { cn, formatSendTime, formatTime, pluralize } from "@/lib";
 import { mockSenders } from "@/mocks";
 import { AttachmentCard } from "../emails";
+import { AttachButton } from "./attach-button";
+import { ComposeRow, NumberField, sendButtonStyles } from "./compose-fields";
 import { estimatePacing } from "./pacing";
 import { RecipientField, type UploadedList } from "./recipient-field";
 import { RichEditor } from "./rich-editor";
 import { defaultStart, SchedulePicker } from "./schedule-picker";
+import { toAttachment, useAttachments } from "./use-attachments";
 
 type ErrorKey =
   | "sender"
@@ -23,19 +26,6 @@ type ErrorKey =
   | "hourlyLimit"
   | "attachments";
 type FieldErrors = Partial<Record<ErrorKey, string>>;
-
-interface PickedFile {
-  id: string;
-  file: File;
-  /** Object URL for image thumbnails; revoked on remove/unmount. */
-  previewUrl?: string;
-}
-
-const toMeta = ({ file }: PickedFile): Attachment => ({
-  name: file.name,
-  size: file.size,
-  contentType: file.type || "application/octet-stream",
-});
 
 export function ComposePage() {
   const navigate = useNavigate();
@@ -51,9 +41,9 @@ export function ComposePage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [delaySeconds, setDelaySeconds] = useState("2");
   const [hourlyLimit, setHourlyLimit] = useState("200");
-  const [files, setFiles] = useState<PickedFile[]>([]);
+  const attachments = useAttachments();
+  const { files } = attachments;
   const [errors, setErrors] = useState<FieldErrors>({});
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const recipients = [...new Set([...(list?.emails ?? []), ...typed])];
   const start = startAt ? new Date(startAt) : null;
@@ -64,45 +54,7 @@ export function ComposePage() {
       ? estimatePacing(recipients.length, start, delayMs, limit)
       : null;
 
-  // Revoke thumbnails when leaving the page.
-  const filesRef = useRef(files);
-  useEffect(() => {
-    filesRef.current = files;
-  }, [files]);
-  useEffect(
-    () => () => filesRef.current.forEach((f) => f.previewUrl && URL.revokeObjectURL(f.previewUrl)),
-    [],
-  );
-
   const clearError = (key: ErrorKey) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
-
-  function addFiles(picked: FileList | null) {
-    if (!picked?.length) return;
-    const tooBig = [...picked].filter((f) => f.size > MAX_ATTACHMENT_BYTES);
-    const next = [...picked]
-      .filter((f) => f.size <= MAX_ATTACHMENT_BYTES)
-      .map((file) => ({
-        id: crypto.randomUUID(),
-        file,
-        previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
-      }));
-    setFiles((current) => [...current, ...next]);
-    setErrors((e) => ({
-      ...e,
-      attachments: tooBig.length
-        ? `${tooBig.map((f) => f.name).join(", ")} ${tooBig.length === 1 ? "is" : "are"} over 10 MB`
-        : undefined,
-    }));
-  }
-
-  function removeFile(id: string) {
-    setFiles((current) => {
-      const gone = current.find((f) => f.id === id);
-      if (gone?.previewUrl) URL.revokeObjectURL(gone.previewUrl);
-      return current.filter((f) => f.id !== id);
-    });
-    clearError("attachments");
-  }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -114,7 +66,7 @@ export function ComposePage() {
       startAt: start && !Number.isNaN(start.getTime()) ? start.toISOString() : "",
       delayBetweenMs: delayMs,
       hourlyLimit: limit,
-      attachments: files.map(toMeta),
+      attachments: files.map(toAttachment),
     });
     if (!result.success) {
       const flat = z.flattenError(result.error).fieldErrors;
@@ -149,36 +101,7 @@ export function ComposePage() {
           Compose new email
         </h1>
 
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          aria-label={
-            files.length
-              ? `Attach files (${pluralize(files.length, "file")} attached)`
-              : "Attach files"
-          }
-          title="Attach files"
-          className="relative grid size-8 place-items-center rounded-md text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
-        >
-          <Icon icon={Attachment01Icon} size={18} />
-          {files.length > 0 && (
-            <span className="absolute right-0.5 bottom-0.5 grid min-w-3.5 place-items-center rounded-full bg-accent-600 px-0.5 text-[10px] leading-3.5 font-semibold text-white tabular-nums">
-              {files.length}
-            </span>
-          )}
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          multiple
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden
-          onChange={(e) => {
-            addFiles(e.target.files);
-            e.target.value = "";
-          }}
-        />
+        <AttachButton count={files.length} onPick={attachments.add} />
 
         <SchedulePicker
           value={startAt}
@@ -194,7 +117,7 @@ export function ComposePage() {
         <button
           type="submit"
           disabled={schedule.isPending}
-          className="ml-2 inline-flex h-8 items-center gap-2 rounded-full px-4 text-sm font-medium text-accent-700 ring-1 ring-accent-500 transition-colors ring-inset hover:bg-accent-50 active:bg-accent-100 disabled:opacity-60"
+          className={cn(sendButtonStyles, "ml-2")}
         >
           {schedule.isPending && <Spinner size={14} />}
           {schedule.isPending ? "Scheduling…" : "Send later"}
@@ -202,7 +125,7 @@ export function ComposePage() {
       </header>
 
       <div className="mx-auto mt-6 max-w-3xl">
-        <Row label="From" htmlFor="sender">
+        <ComposeRow label="From" htmlFor="sender">
           <div className="relative inline-flex max-w-full py-1.5">
             <select
               id="sender"
@@ -222,9 +145,9 @@ export function ComposePage() {
               className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-zinc-500"
             />
           </div>
-        </Row>
+        </ComposeRow>
 
-        <Row label="To" htmlFor="to" error={errors.recipients} errorId="to-error" bordered>
+        <ComposeRow label="To" htmlFor="to" error={errors.recipients} errorId="to-error" bordered>
           <RecipientField
             id="to"
             typed={typed}
@@ -241,9 +164,9 @@ export function ComposePage() {
             }}
             onError={(message) => setErrors((e) => ({ ...e, recipients: message ?? undefined }))}
           />
-        </Row>
+        </ComposeRow>
 
-        <Row
+        <ComposeRow
           label="Subject"
           htmlFor="subject"
           error={errors.subject}
@@ -262,7 +185,7 @@ export function ComposePage() {
             aria-describedby={errors.subject ? "subject-error" : undefined}
             className="h-10 w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none"
           />
-        </Row>
+        </ComposeRow>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
           <NumberField
@@ -325,93 +248,17 @@ export function ComposePage() {
             {files.map((f) => (
               <AttachmentCard
                 key={f.id}
-                attachment={toMeta(f)}
+                attachment={toAttachment(f)}
                 previewUrl={f.previewUrl}
-                onRemove={() => removeFile(f.id)}
+                onRemove={() => attachments.remove(f.id)}
               />
             ))}
           </div>
         )}
-        {errors.attachments && (
-          <p className="mt-2 text-[13px] text-red-600">{errors.attachments}</p>
+        {(errors.attachments ?? attachments.error) && (
+          <p className="mt-2 text-[13px] text-red-600">{errors.attachments ?? attachments.error}</p>
         )}
       </div>
     </form>
-  );
-}
-
-function Row({
-  label,
-  htmlFor,
-  error,
-  errorId,
-  bordered,
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  error?: string;
-  errorId?: string;
-  bordered?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "transition-colors",
-        bordered && "border-b",
-        error ? "border-red-300" : "border-zinc-200 focus-within:border-zinc-400",
-      )}
-    >
-      <div className="flex items-start gap-3">
-        <label htmlFor={htmlFor} className="w-16 shrink-0 pt-2.5 text-[13px] text-zinc-600">
-          {label}
-        </label>
-        <div className="min-w-0 flex-1">{children}</div>
-      </div>
-      {error && (
-        <p id={errorId} className="pb-2 pl-19 text-[13px] text-red-600">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function NumberField({
-  id,
-  label,
-  unit,
-  min,
-  value,
-  invalid,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  unit: string;
-  min: number;
-  value: string;
-  invalid?: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-[13px] text-zinc-600">
-        {label}
-      </label>
-      <input
-        id={id}
-        type="number"
-        min={min}
-        step={1}
-        inputMode="numeric"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={invalid}
-        className="h-8 w-16 rounded-md bg-white px-2 text-sm text-zinc-900 tabular-nums ring-1 ring-zinc-200 transition-shadow ring-inset hover:ring-zinc-300 focus:ring-2 focus:ring-accent-500 focus:outline-none aria-invalid:ring-red-400"
-      />
-      <span className="text-[13px] text-zinc-500">{unit}</span>
-    </div>
   );
 }
