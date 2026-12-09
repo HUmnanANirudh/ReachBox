@@ -13,7 +13,7 @@ import { cn } from "@/lib";
 import { activeFilterCount, type ListSearch } from "../emails";
 
 const outcomes: { value: SentOutcome | undefined; label: string; dot?: string }[] = [
-  { value: undefined, label: "All" },
+  { value: undefined, label: "All statuses" },
   { value: "sent", label: "Sent", dot: "bg-emerald-500" },
   { value: "failed", label: "Failed", dot: "bg-red-500" },
 ];
@@ -87,7 +87,7 @@ export function FilterMenu({ listPath }: { listPath: "/scheduled" | "/sent" }) {
                       aria-hidden
                       className={cn("size-1.5 rounded-full", o.dot ?? "bg-zinc-300")}
                     />
-                    {o.label === "All" ? "All statuses" : o.label}
+                    {o.label}
                   </MenuItem>
                 ))}
               </div>
