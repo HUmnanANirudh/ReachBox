@@ -1,47 +1,35 @@
-import { Alert02Icon, ArrowLeft01Icon, MailOpen01Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { updateEmailSchema, type Attachment, type Email } from "@reachbox/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
-import { z } from "zod";
-import { Button, buttonStyles, Icon, Skeleton, Spinner, useToast } from "@/components";
-import { EmailLockedError, EmailNotFoundError } from "@/api";
+import { buttonStyles, Icon, Skeleton, useToast } from "@/components";
+import { EmailLockedError } from "@/api";
 import { useEmail, useUpdateEmail } from "@/hooks";
-import { cn, formatSendTime, sanitizeHtml } from "@/lib";
-import { AttachmentCard, EmptyState, StatusBadge } from "../emails";
+import { formatSendTime, sanitizeHtml } from "@/lib";
+import { EmailLoadError, EmptyState, StatusBadge } from "../emails";
 import { AttachButton } from "./attach-button";
-import { ComposeRow, sendButtonStyles } from "./compose-fields";
-import { RichEditor } from "./rich-editor";
+import {
+  AttachmentList,
+  BodyField,
+  ComposeHeader,
+  ComposeRow,
+  SubjectRow,
+  useFieldErrors,
+} from "./compose-fields";
 import { SchedulePicker, toLocalInput } from "./schedule-picker";
 import { toAttachment, useAttachments } from "./use-attachments";
-
-type ErrorKey = "subject" | "body" | "scheduledAt" | "attachments";
 
 export function EditEmailPage({ emailId }: { emailId: string }) {
   const { data: email, isPending, isError, error, refetch } = useEmail(emailId);
 
   if (isPending) return <EditSkeleton />;
   if (isError) {
-    return error instanceof EmailNotFoundError ? (
-      <EmptyState
-        icon={MailOpen01Icon}
-        title="This email doesn't exist"
-        description="It may have been removed, or the link is wrong."
-        action={
-          <Link to="/scheduled" className={buttonStyles({ variant: "secondary" })}>
-            Back to scheduled
-          </Link>
-        }
-      />
-    ) : (
-      <EmptyState
-        icon={Alert02Icon}
-        title="Couldn't load this email"
-        description="Check your connection and try again."
-        action={
-          <Button variant="secondary" onClick={() => refetch()}>
-            Try again
-          </Button>
-        }
+    return (
+      <EmailLoadError
+        error={error}
+        onRetry={() => void refetch()}
+        backTo="/scheduled"
+        backLabel="Back to scheduled"
       />
     );
   }
@@ -78,9 +66,9 @@ function EditForm({ email }: { email: Email }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [kept, setKept] = useState<Attachment[]>(email.attachments);
   const added = useAttachments();
-  const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
-
-  const clearError = (key: ErrorKey) => setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
+  const { errors, clearError, showZodErrors } = useFieldErrors<
+    "subject" | "body" | "scheduledAt" | "attachments"
+  >();
   const backToEmail = () => navigate({ to: "/scheduled/$emailId", params: { emailId: email.id } });
 
   function onSubmit(e: FormEvent) {
@@ -93,10 +81,7 @@ function EditForm({ email }: { email: Email }) {
       attachments: [...kept, ...added.files.map(toAttachment)],
     });
     if (!result.success) {
-      const flat = z.flattenError(result.error).fieldErrors;
-      const next = Object.fromEntries(Object.entries(flat).map(([k, v]) => [k, v?.[0]]));
-      setErrors(next);
-      if (next.scheduledAt) setPickerOpen(true);
+      if (showZodErrors(result.error).scheduledAt) setPickerOpen(true);
       return;
     }
     update.mutate(result.data, {
@@ -120,9 +105,6 @@ function EditForm({ email }: { email: Email }) {
     });
   }
 
-  const attachmentCount = kept.length + added.files.length;
-  const attachmentError = errors.attachments ?? added.error;
-
   return (
     <form onSubmit={onSubmit} noValidate className="mx-auto w-full max-w-4xl px-6 pt-5 pb-16">
       <Link
@@ -134,26 +116,26 @@ function EditForm({ email }: { email: Email }) {
         Back to email
       </Link>
 
-      <header className="mt-3 flex items-center gap-1">
-        <h1 className="flex-1 text-lg font-semibold tracking-[-0.02em] text-zinc-900 sm:text-xl">
-          Edit email
-        </h1>
-        <AttachButton count={attachmentCount} onPick={added.add} />
-        <SchedulePicker
-          value={sendAt}
-          open={pickerOpen}
-          error={errors.scheduledAt}
-          onOpenChange={setPickerOpen}
-          onChange={(v) => {
-            setSendAt(v);
-            clearError("scheduledAt");
-          }}
-        />
-        <button type="submit" disabled={update.isPending} className={cn(sendButtonStyles, "ml-2")}>
-          {update.isPending && <Spinner size={14} />}
-          {update.isPending ? "Saving…" : "Save changes"}
-        </button>
-      </header>
+      <div className="mt-3">
+        <ComposeHeader
+          title="Edit email"
+          submitLabel="Save changes"
+          pendingLabel="Saving…"
+          pending={update.isPending}
+        >
+          <AttachButton count={kept.length + added.files.length} onPick={added.add} />
+          <SchedulePicker
+            value={sendAt}
+            open={pickerOpen}
+            error={errors.scheduledAt}
+            onOpenChange={setPickerOpen}
+            onChange={(v) => {
+              setSendAt(v);
+              clearError("scheduledAt");
+            }}
+          />
+        </ComposeHeader>
+      </div>
 
       <div className="mx-auto mt-6 max-w-3xl">
         <ComposeRow label="From" htmlFor="from">
@@ -169,66 +151,31 @@ function EditForm({ email }: { email: Email }) {
             <StatusBadge status={email.status} />
           </div>
         </ComposeRow>
-        <ComposeRow
-          label="Subject"
-          htmlFor="subject"
+        <SubjectRow
+          value={subject}
           error={errors.subject}
-          errorId="subject-error"
-          bordered
-        >
-          <input
-            id="subject"
-            value={subject}
-            onChange={(e) => {
-              setSubject(e.target.value);
-              clearError("subject");
-            }}
-            placeholder="Subject"
-            aria-invalid={!!errors.subject}
-            aria-describedby={errors.subject ? "subject-error" : undefined}
-            className="h-10 w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none"
-          />
-        </ComposeRow>
+          onChange={(v) => {
+            setSubject(v);
+            clearError("subject");
+          }}
+        />
 
         <div className="mt-4">
-          <RichEditor
-            id="body"
+          <BodyField
             initialHtml={initialHtml}
-            placeholder="Write your email…"
-            invalid={!!errors.body}
-            describedBy={errors.body ? "body-error" : undefined}
+            error={errors.body}
             onChange={(html) => {
               setBody(html);
               if (html) clearError("body");
             }}
           />
         </div>
-        {errors.body && (
-          <p id="body-error" className="mt-1.5 text-[13px] text-red-600">
-            {errors.body}
-          </p>
-        )}
-
-        {attachmentCount > 0 && (
-          <div className="mt-4 flex flex-wrap gap-3">
-            {kept.map((a) => (
-              <AttachmentCard
-                key={`kept-${a.name}`}
-                attachment={a}
-                onRemove={() => setKept((current) => current.filter((k) => k !== a))}
-              />
-            ))}
-            {added.files.map((f) => (
-              <AttachmentCard
-                key={f.id}
-                attachment={toAttachment(f)}
-                previewUrl={f.previewUrl}
-                onRemove={() => added.remove(f.id)}
-              />
-            ))}
-          </div>
-        )}
-        {attachmentError && <p className="mt-2 text-[13px] text-red-600">{attachmentError}</p>}
+        <AttachmentList
+          kept={kept}
+          onRemoveKept={(a) => setKept((current) => current.filter((k) => k !== a))}
+          picked={added}
+          error={errors.attachments}
+        />
       </div>
     </form>
   );

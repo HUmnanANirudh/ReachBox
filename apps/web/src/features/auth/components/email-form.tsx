@@ -90,11 +90,7 @@ export function EmailForm({
           className="h-10"
         />
       </Field>
-      <Field
-        label="Password"
-        htmlFor="password"
-        error={errors.password}
-      >
+      <Field label="Password" htmlFor="password" error={errors.password}>
         <PasswordInput
           id="password"
           autoComplete={mode === "signup" ? "new-password" : "current-password"}

@@ -1,18 +1,12 @@
-import {
-  Alert02Icon,
-  ArrowLeft01Icon,
-  MailOpen01Icon,
-  PencilEdit02Icon,
-} from "@hugeicons/core-free-icons";
+import { Alert02Icon, ArrowLeft01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import type { Email, EmailView } from "@reachbox/shared";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { Button, buttonStyles, Icon, Skeleton, UserAvatar } from "@/components";
+import { buttonStyles, Icon, Skeleton, UserAvatar } from "@/components";
 import { useEmail } from "@/hooks";
 import { cn, formatSendTime, pluralize, sanitizeHtml } from "@/lib";
-import { EmailNotFoundError } from "@/api";
 import { AttachmentCard } from "./attachment-card";
-import { EmptyState } from "./empty-state";
+import { EmailLoadError } from "./email-load-error";
 import { StarButton } from "./star-button";
 import { StatusBadge } from "./status-badge";
 
@@ -35,29 +29,12 @@ export function EmailDetailPage({ view, emailId }: { view: EmailView; emailId: s
       {isPending ? (
         <DetailSkeleton />
       ) : isError ? (
-        error instanceof EmailNotFoundError ? (
-          <EmptyState
-            icon={MailOpen01Icon}
-            title="This email doesn't exist"
-            description="It may have been removed, or the link is wrong."
-            action={
-              <Link to={back} className={buttonStyles({ variant: "secondary" })}>
-                Back to {view}
-              </Link>
-            }
-          />
-        ) : (
-          <EmptyState
-            icon={Alert02Icon}
-            title="Couldn't open this email"
-            description="Check your connection and try again."
-            action={
-              <Button variant="secondary" onClick={() => refetch()}>
-                Try again
-              </Button>
-            }
-          />
-        )
+        <EmailLoadError
+          error={error}
+          onRetry={() => void refetch()}
+          backTo={back}
+          backLabel={`Back to ${view}`}
+        />
       ) : (
         <EmailBody email={email} />
       )}

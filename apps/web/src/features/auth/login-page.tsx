@@ -1,7 +1,5 @@
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { buttonStyles, Icon } from "@/components";
 import { AuthForm, AuthShowcase, type AuthMethod } from "./components";
 import type { AuthMode } from "./content";
 

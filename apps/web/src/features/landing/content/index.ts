@@ -1,5 +1,4 @@
 export * from "./closing";
-export * from "./compare";
 export * from "./faq";
 export * from "./features";
 export * from "./hero";
