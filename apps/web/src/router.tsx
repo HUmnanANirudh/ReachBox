@@ -2,21 +2,41 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
 } from "@tanstack/react-router";
-import {
-  ComposePage,
-  DashboardLayout,
-  EditEmailPage,
-  EmailDetailPage,
-  EmailListPage,
-  listSearchSchema,
-  LandingPage,
-  LoginPage,
-  NotFoundPage,
-  sentSearchSchema,
-} from "./features";
+// Direct paths, not the ./features barrel: a barrel import would pull every page into
+// the entry chunk. Each page below is its own chunk, so the landing page ships without
+// the dashboard (and the dashboard without the landing page's animation code).
+import { parseListSearch, parseSentSearch } from "./features/dashboard/emails/list-search";
+import { NotFoundPage } from "./features/not-found-page";
+
+const LandingPage = lazyRouteComponent(
+  () => import("./features/landing/landing-page"),
+  "LandingPage",
+);
+const LoginPage = lazyRouteComponent(() => import("./features/auth/login-page"), "LoginPage");
+const DashboardLayout = lazyRouteComponent(
+  () => import("./features/dashboard/layout/dashboard-layout"),
+  "DashboardLayout",
+);
+const EmailListPage = lazyRouteComponent(
+  () => import("./features/dashboard/emails/email-list-page"),
+  "EmailListPage",
+);
+const EmailDetailPage = lazyRouteComponent(
+  () => import("./features/dashboard/emails/email-detail-page"),
+  "EmailDetailPage",
+);
+const ComposePage = lazyRouteComponent(
+  () => import("./features/dashboard/compose/compose-page"),
+  "ComposePage",
+);
+const EditEmailPage = lazyRouteComponent(
+  () => import("./features/dashboard/compose/edit-email-page"),
+  "EditEmailPage",
+);
 
 const rootRoute = createRootRoute({
   component: Outlet,
@@ -50,13 +70,13 @@ const dashboardRoute = createRoute({
 const scheduledRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/scheduled",
-  validateSearch: listSearchSchema,
+  validateSearch: parseListSearch,
   component: () => <EmailListPage view="scheduled" />,
 });
 const sentRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/sent",
-  validateSearch: sentSearchSchema,
+  validateSearch: parseSentSearch,
   component: () => <EmailListPage view="sent" />,
 });
 const scheduledEmailRoute = createRoute({

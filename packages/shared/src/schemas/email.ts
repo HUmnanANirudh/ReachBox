@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  DEFAULT_PAGE_SIZE,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
+  PAGE_SIZES,
+  SENT_OUTCOMES,
+} from "../constants";
 
 export const emailStatusSchema = z.enum(["scheduled", "sending", "sent", "failed"]);
 
@@ -16,9 +23,6 @@ export const attachmentSchema = z.object({
   size: z.number().int().nonnegative(),
   contentType: z.string(),
 });
-
-export const MAX_ATTACHMENTS = 10;
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
 const subjectSchema = z.string().trim().min(1, "Add a subject").max(255);
 const bodySchema = z.string().trim().min(1, "Write the email body");
@@ -64,11 +68,8 @@ export const emailSchema = z.object({
   sentAt: z.iso.datetime().nullable(),
 });
 
-export const PAGE_SIZES = [5, 10, 20, 50] as const;
-export const DEFAULT_PAGE_SIZE = 5;
-
 /** Narrows the Sent view to delivered or failed emails. */
-export const sentOutcomeSchema = z.enum(["sent", "failed"]);
+export const sentOutcomeSchema = z.enum(SENT_OUTCOMES);
 
 /** GET /emails query string. Values arrive as strings, hence the coercion. */
 export const emailListQuerySchema = z.object({

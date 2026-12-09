@@ -6,8 +6,22 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { buttonStyles, Icon, Logo } from "@/components";
 import { ProductPreview } from "./product-preview";
+import { SiteNav } from "./sections/site-nav";
+
+/** Smooth in-page anchor scrolling, only on this page and only without reduced motion. */
+function useSmoothAnchorScroll() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const html = document.documentElement;
+    html.style.scrollBehavior = "smooth";
+    return () => {
+      html.style.scrollBehavior = "";
+    };
+  }, []);
+}
 
 const steps: { icon: IconSvgElement; title: string; body: string }[] = [
   {
@@ -28,19 +42,10 @@ const steps: { icon: IconSvgElement; title: string; body: string }[] = [
 ];
 
 export function LandingPage() {
+  useSmoothAnchorScroll();
   return (
-    <div className="min-h-dvh bg-white">
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <Logo />
-        <nav className="flex items-center gap-2">
-          <Link to="/login" className={buttonStyles({ variant: "ghost" })}>
-            Sign in
-          </Link>
-          <Link to="/login" className={buttonStyles()}>
-            Get started
-          </Link>
-        </nav>
-      </header>
+    <div id="top" className="relative min-h-dvh bg-white">
+      <SiteNav />
 
       <main>
         <section className="mx-auto max-w-6xl px-6 pt-20 pb-16 text-center md:pt-28">
@@ -67,7 +72,11 @@ export function LandingPage() {
           <p className="mt-3 text-center text-xs text-zinc-500">Sample data</p>
         </section>
 
-        <section aria-labelledby="how-heading" className="mx-auto max-w-5xl px-6 py-28">
+        <section
+          id="how-it-works"
+          aria-labelledby="how-heading"
+          className="mx-auto max-w-5xl scroll-mt-16 px-6 py-28"
+        >
           <h2
             id="how-heading"
             className="max-w-md text-2xl font-semibold tracking-[-0.025em] text-balance text-zinc-900"
