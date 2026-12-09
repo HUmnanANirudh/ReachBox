@@ -1,0 +1,24 @@
+/*
+ * Product frame starts tilted back and settles flat over the first ~420px of scroll.
+ * CSS scroll-driven animation: runs off the main thread, no JS, no library.
+ * Unsupported browsers and reduced-motion users get the flat frame.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-tilt {
+      transform-origin: 50% 0%;
+      animation: hero-tilt linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 420px;
+    }
+  }
+}
+
+@keyframes hero-tilt {
+  from {
+    transform: perspective(1400px) rotateX(16deg) scale(0.94);
+  }
+  to {
+    transform: perspective(1400px) rotateX(0deg) scale(1);
+  }
+}

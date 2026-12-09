@@ -14,15 +14,13 @@
     "typescript/no-explicit-any": "error",
     "typescript/consistent-type-imports": "error",
     "react/react-in-jsx-scope": "off",
-    "import/no-cycle": "error"
-  },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "packages/database/drizzle/**"],
-  "overrides": [
-    {
-      "files": ["**/*.css", "apps/web/src/main.tsx"],
-      "rules": {
-        "import/no-unassigned-import": "off"
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": [
+      "warn",
+      {
+        "allow": ["**/*.css", "@fontsource-variable/**"]
       }
-    }
-  ]
+    ]
+  },
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "packages/database/drizzle/**"]
 }

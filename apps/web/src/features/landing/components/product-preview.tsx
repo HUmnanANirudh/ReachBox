@@ -1,7 +1,8 @@
 import { Clock01Icon, PencilEdit02Icon, Search01Icon, SentIcon } from "@hugeicons/core-free-icons";
 import { Icon, Logo } from "@/components";
 import { mockEmailStore } from "@/mocks";
-import { EmailTable } from "../dashboard/emails";
+// Direct file import, not the emails barrel: keeps the dashboard pages out of this chunk.
+import { EmailTable } from "../../dashboard/emails/email-table";
 
 /** A static, scaled-down rendering of the real dashboard components. */
 export function ProductPreview() {
@@ -10,11 +11,7 @@ export function ProductPreview() {
     .slice(0, 6);
 
   return (
-    <div
-      aria-hidden
-      inert
-      className="overflow-hidden rounded-xl bg-white text-left shadow-[0_24px_60px_-20px_rgb(24_24_27/0.25),0_0_0_1px_rgb(24_24_27/0.08)]"
-    >
+    <div aria-hidden inert className="text-left">
       <div className="flex">
         <div className="hidden w-48 shrink-0 flex-col gap-1 border-r border-zinc-200 bg-zinc-50/60 p-3 md:flex">
           <div className="mb-3 px-1">

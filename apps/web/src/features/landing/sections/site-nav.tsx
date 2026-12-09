@@ -1,56 +1,16 @@
 import { Cancel01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { buttonStyles, Icon, Logo } from "@/components";
 import { cn } from "@/lib";
-
-/** In-page sections, in scroll order. Ids must match the section elements. */
-export const NAV_LINKS = [
-  { id: "how-it-works", label: "How it works" },
-  { id: "features", label: "Features" },
-  { id: "pricing", label: "Pricing" },
-  { id: "faq", label: "FAQ" },
-] as const;
-
-type SectionId = (typeof NAV_LINKS)[number]["id"];
-
-/** Section currently under the nav, for the link highlight. */
-function useActiveSection(): SectionId | null {
-  const [active, setActive] = useState<SectionId | null>(null);
-  useEffect(() => {
-    const els = NAV_LINKS.map((l) => document.getElementById(l.id)).filter(
-      (el): el is HTMLElement => !!el,
-    );
-    if (!els.length) return;
-    // A thin band just below the nav: whichever section crosses it is "current".
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id as SectionId);
-        }
-      },
-      { rootMargin: "-72px 0px -70% 0px" },
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-  return active;
-}
+import { NAV_IDS, NAV_LINKS, PRIMARY_CTA } from "../content";
+import { useActiveSection, useScrolled } from "../hooks";
+import { NavLink } from "../ui";
 
 export function SiteNav() {
+  const scrolled = useScrolled();
+  const active = useActiveSection(NAV_IDS);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const sentinel = useRef<HTMLDivElement>(null);
-  const active = useActiveSection();
-
-  // The bottom rule appears once the page scrolls: an observer, not a scroll listener.
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry!.isIntersecting));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -60,39 +20,47 @@ export function SiteNav() {
   }, [menuOpen]);
 
   return (
-    <>
-      <div ref={sentinel} aria-hidden className="absolute top-0 h-px w-px" />
-      <header
+    <header
+      className={cn(
+        "pointer-events-none sticky top-0 z-50 px-3 transition-[padding] duration-300 ease-out motion-reduce:transition-none",
+        scrolled && "pt-3",
+      )}
+    >
+      <div
         className={cn(
-          "sticky top-0 z-50 border-b bg-white/80 backdrop-blur-md transition-colors duration-200",
-          scrolled || menuOpen ? "border-zinc-200/80" : "border-transparent",
+          "pointer-events-auto relative mx-auto transition-[max-width,background-color,box-shadow,border-radius] duration-300 ease-out motion-reduce:transition-none",
+          scrolled
+            ? "max-w-3xl rounded-full bg-white/80 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.18)] ring-1 ring-zinc-200/80 backdrop-blur-md"
+            : "max-w-6xl rounded-none bg-white/0",
         )}
       >
         <nav
           aria-label="Main"
-          className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-6"
+          className={cn(
+            "grid grid-cols-[1fr_auto_1fr] items-center transition-[height,padding] duration-300 ease-out motion-reduce:transition-none",
+            scrolled ? "h-14 pr-2 pl-4" : "h-16 px-3",
+          )}
         >
-          <a href="#top" aria-label="ReachBox, back to top" className="flex rounded-md">
+          <a href="#top" aria-label="ReachBox, back to top" className="flex w-fit rounded-md">
             <Logo />
           </a>
 
-          <ul className="hidden items-center gap-1 md:flex">
+          <ul className="hidden items-center md:flex">
             {NAV_LINKS.map((link) => (
               <li key={link.id}>
-                <a
-                  href={`#${link.id}`}
-                  aria-current={active === link.id ? "location" : undefined}
-                  className="rounded-md px-3 py-2 text-sm text-zinc-600 transition-colors hover:text-zinc-900 aria-[current=location]:text-zinc-900"
-                >
+                <NavLink href={`#${link.id}`} active={active === link.id}>
                   {link.label}
-                </a>
+                </NavLink>
               </li>
             ))}
           </ul>
 
-          <div className="flex items-center gap-2">
-            <Link to="/login" className={buttonStyles()}>
-              Start free
+          <div className="col-start-3 flex items-center justify-end gap-1.5">
+            <Link
+              to={PRIMARY_CTA.to}
+              className={buttonStyles({ className: cn(scrolled && "rounded-full!") })}
+            >
+              {PRIMARY_CTA.label}
             </Link>
             <button
               type="button"
@@ -100,31 +68,39 @@ export function SiteNav() {
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               onClick={() => setMenuOpen((o) => !o)}
-              className="grid size-9 place-items-center rounded-md text-zinc-700 hover:bg-zinc-100 md:hidden"
+              className="grid size-9 place-items-center rounded-full text-zinc-700 hover:bg-zinc-100 md:hidden"
             >
               <Icon icon={menuOpen ? Cancel01Icon : Menu01Icon} size={20} />
             </button>
           </div>
         </nav>
 
-        {menuOpen && (
-          <div id="mobile-nav" className="border-t border-zinc-200/80 md:hidden">
-            <ul className="mx-auto flex max-w-6xl flex-col px-3 py-2">
-              {NAV_LINKS.map((link) => (
-                <li key={link.id}>
-                  <a
-                    href={`#${link.id}`}
-                    onClick={() => setMenuOpen(false)}
-                    className="block rounded-md px-3 py-2.5 text-[15px] text-zinc-700 hover:bg-zinc-100"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </header>
-    </>
+        {menuOpen && <MobileMenu active={active} onNavigate={() => setMenuOpen(false)} />}
+      </div>
+    </header>
+  );
+}
+
+function MobileMenu({ active, onNavigate }: { active: string | null; onNavigate: () => void }) {
+  return (
+    <div
+      id="mobile-nav"
+      className="absolute inset-x-0 top-full mt-2 animate-fade-in rounded-2xl bg-white p-2 shadow-lg ring-1 ring-zinc-200 md:hidden"
+    >
+      <ul>
+        {NAV_LINKS.map((link) => (
+          <li key={link.id}>
+            <NavLink
+              href={`#${link.id}`}
+              size="lg"
+              active={active === link.id}
+              onClick={onNavigate}
+            >
+              {link.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
