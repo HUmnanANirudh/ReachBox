@@ -1,6 +1,6 @@
 import { PROOF } from "../content";
 import { useInView } from "../hooks";
-import { BrandMark, Container} from "../ui";
+import { BrandMark, Container } from "../ui";
 import "./proof-strip.css";
 
 export function ProofStrip() {

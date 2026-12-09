@@ -13,4 +13,3 @@ const people = [
   "sara@harborline.co",
   "tom@brightpath.dev",
 ];
-
