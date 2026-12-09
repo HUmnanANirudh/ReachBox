@@ -6,11 +6,14 @@ import type { EmailRepository } from "../repositories";
 
 const toDto = (row: EmailRow): Email => ({
   id: row.id,
+  sender: row.sender,
   recipient: row.recipient,
   subject: row.subject,
   body: row.body,
   status: row.status,
   starred: row.starred,
+  // TODO: attachments need object storage; none are persisted yet.
+  attachments: [],
   scheduledAt: row.scheduledAt.toISOString(),
   sentAt: row.sentAt?.toISOString() ?? null,
 });

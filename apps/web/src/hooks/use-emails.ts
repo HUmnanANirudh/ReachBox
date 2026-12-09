@@ -1,11 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Email, EmailListQuery } from "@reachbox/shared";
-import { emailsApi } from "@/api";
+import { EmailNotFoundError, emailsApi } from "@/api";
 
 export const emailKeys = {
   all: ["emails"] as const,
   list: (query: EmailListQuery) => [...emailKeys.all, "list", query] as const,
   counts: () => [...emailKeys.all, "counts"] as const,
+  detail: (id: string) => [...emailKeys.all, "detail", id] as const,
 };
 
 export function useEmails(query: EmailListQuery) {
@@ -14,6 +15,14 @@ export function useEmails(query: EmailListQuery) {
     queryFn: () => emailsApi.list(query),
     // Keep the current rows on screen while a new search loads.
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useEmail(id: string) {
+  return useQuery({
+    queryKey: emailKeys.detail(id),
+    queryFn: () => emailsApi.get(id),
+    retry: (count, error) => !(error instanceof EmailNotFoundError) && count < 2,
   });
 }
 
@@ -29,10 +38,14 @@ export function useToggleStar() {
       emailsApi.setStarred(id, starred),
     onMutate: async ({ id, starred }) => {
       await qc.cancelQueries({ queryKey: emailKeys.all });
-      const snapshot = qc.getQueriesData<Email[]>({ queryKey: [...emailKeys.all, "list"] });
+      const snapshot = [
+        ...qc.getQueriesData<Email[]>({ queryKey: [...emailKeys.all, "list"] }),
+        ...qc.getQueriesData<Email>({ queryKey: emailKeys.detail(id) }),
+      ];
       qc.setQueriesData<Email[]>({ queryKey: [...emailKeys.all, "list"] }, (rows) =>
         rows?.map((row) => (row.id === id ? { ...row, starred } : row)),
       );
+      qc.setQueryData<Email>(emailKeys.detail(id), (email) => email && { ...email, starred });
       return { snapshot };
     },
     onError: (_error, _vars, context) => {

@@ -11,6 +11,12 @@ import { mockEmailStore } from "@/mocks";
  * an in-memory store with simulated latency. Swap the bodies for `api.get/post`
  * calls (see lib/api-client.ts) when the backend is wired.
  */
+export class EmailNotFoundError extends Error {
+  constructor(id: string) {
+    super(`Email ${id} not found`);
+  }
+}
+
 const latency = (ms = 450) => new Promise((resolve) => setTimeout(resolve, ms));
 const countIn = (statuses: readonly string[]) =>
   mockEmailStore.filter((e) => statuses.includes(e.status)).length;
@@ -36,6 +42,13 @@ export const emailsApi = {
       .map((e) => ({ ...e }));
   },
 
+  async get(id: string): Promise<Email> {
+    await latency(250);
+    const email = mockEmailStore.find((e) => e.id === id);
+    if (!email) throw new EmailNotFoundError(id);
+    return { ...email };
+  },
+
   async counts(): Promise<Record<EmailListQuery["status"], number>> {
     await latency(150);
     return {
@@ -59,11 +72,13 @@ export const emailsApi = {
       const slot = i % input.hourlyLimit;
       mockEmailStore.push({
         id: crypto.randomUUID(),
+        sender: input.sender,
         recipient,
         subject: input.subject,
         body: input.body,
         status: "scheduled",
         starred: false,
+        attachments: input.attachments,
         scheduledAt: new Date(start + hour * 3_600_000 + slot * input.delayBetweenMs).toISOString(),
         sentAt: null,
       });

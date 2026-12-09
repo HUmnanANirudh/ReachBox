@@ -1,5 +1,5 @@
 import { Cancel01Icon, Search01Icon } from "@hugeicons/core-free-icons";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Icon, Kbd, Spinner } from "@/components";
 import { useDebouncedValue } from "@/hooks";
@@ -10,19 +10,31 @@ const DEBOUNCE_MS = 300;
  * Typing updates local state immediately; the URL (?q=) and therefore the query
  * only change once typing pauses for DEBOUNCE_MS.
  */
-export function SearchBar() {
+export function SearchBar({ listPath }: { listPath: "/scheduled" | "/sent" }) {
   const { q } = useSearch({ strict: false });
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(q ?? "");
   const debounced = useDebouncedValue(value, DEBOUNCE_MS);
-  const pending = value !== debounced;
+  const pending = value !== debounced && value.trim() !== (q ?? "");
 
+  // The URL changed without typing (Clear search, opening an email): mirror it in the box.
+  const [syncedQ, setSyncedQ] = useState(q);
+  if (q !== syncedQ) {
+    setSyncedQ(q);
+    if ((q ?? "") !== value.trim()) setValue(q ?? "");
+  }
+
+  // Only a change in what the user typed navigates; route changes alone never do.
+  const lastDebounced = useRef(debounced);
   useEffect(() => {
+    if (lastDebounced.current === debounced) return;
+    lastDebounced.current = debounced;
     const next = debounced.trim() || undefined;
     if (next === q) return;
-    void navigate({ to: ".", search: { q: next }, replace: true });
-  }, [debounced, q, navigate]);
+    void navigate({ to: listPath, search: { q: next }, replace: pathname === listPath });
+  }, [debounced, q, navigate, pathname, listPath]);
 
   // "/" focuses search from anywhere outside a text field.
   useEffect(() => {

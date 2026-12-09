@@ -1,7 +1,8 @@
 import type { Email, EmailView } from "@reachbox/shared";
 import { StarIcon } from "@hugeicons/core-free-icons";
+import { Link } from "@tanstack/react-router";
 import { Icon, Skeleton } from "@/components";
-import { cn, formatSendTime } from "@/lib";
+import { cn, formatSendTime, htmlToText } from "@/lib";
 import { Highlight } from "./highlight";
 import { StarButton } from "./star-button";
 import { StatusBadge } from "./status-badge";
@@ -33,9 +34,13 @@ export function EmailTable({ view, emails, query, stale, readOnly }: EmailTableP
         {emails.map((email) => (
           <tr
             key={email.id}
-            className="group h-14 border-b sm:h-12 border-zinc-100 transition-colors hover:bg-zinc-50/80"
+            className={cn(
+              "group relative h-14 border-b border-zinc-100 transition-colors sm:h-12",
+              !readOnly && "cursor-pointer hover:bg-zinc-50/80",
+            )}
           >
-            <td className={cn(cell, "w-11 pl-2")}>
+            {/* Above the row-wide link so starring doesn't open the email. */}
+            <td className={cn(cell, "relative z-10 w-11 pl-2")}>
               {readOnly ? (
                 <span className="grid size-7 place-items-center text-zinc-400">
                   <Icon
@@ -49,9 +54,18 @@ export function EmailTable({ view, emails, query, stale, readOnly }: EmailTableP
               )}
             </td>
             <td className={cn(cell, "truncate sm:w-[28%]")}>
-              <span className="font-medium text-zinc-900">
-                <Highlight text={email.recipient} query={query} />
-              </span>
+              {readOnly ? (
+                <span className="font-medium text-zinc-900">{email.recipient}</span>
+              ) : (
+                // The link covers the whole row (after:inset-0), so any click opens the email.
+                <Link
+                  to={view === "sent" ? "/sent/$emailId" : "/scheduled/$emailId"}
+                  params={{ emailId: email.id }}
+                  className="font-medium text-zinc-900 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-500"
+                >
+                  <Highlight text={email.recipient} query={query} />
+                </Link>
+              )}
               {/* Phones: time and subject move under the recipient. */}
               <span className="mt-0.5 block truncate text-[13px] text-zinc-500 sm:hidden">
                 <time dateTime={timeOf(email, view)} className="tabular-nums">
@@ -65,7 +79,7 @@ export function EmailTable({ view, emails, query, stale, readOnly }: EmailTableP
               <span className="text-zinc-800">
                 <Highlight text={email.subject} query={query} />
               </span>
-              <span className="text-zinc-500"> — {email.body}</span>
+              <span className="text-zinc-500"> — {htmlToText(email.body)}</span>
             </td>
             <td
               className={cn(

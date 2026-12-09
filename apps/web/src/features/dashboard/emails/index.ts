@@ -1,3 +1,5 @@
 export * from "./email-list-page";
 export * from "./email-table";
 export * from "./status-badge";
+export * from "./attachment-card";
+export * from "./email-detail-page";

@@ -5,3 +5,10 @@ export const mockUser = {
 };
 
 export type MockUser = typeof mockUser;
+
+/** Mailboxes the user can send from. Hourly limits apply to each one separately. */
+export const mockSenders = [
+  "alex@reachbox.dev",
+  "alex.morgan@reachbox.dev",
+  "outreach@reachbox.dev",
+];

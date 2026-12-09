@@ -328,10 +328,14 @@ The frontend is currently a **clickable prototype**. Every screen is built and t
 | Dashboard layout: sidebar (Compose, Scheduled, Sent, profile + logout), top bar                  | ✅                         |
 | Scheduled / Sent tables: rows with bottom borders only, send time, status                        | ✅                         |
 | Star / unstar emails (optimistic update with rollback)                                           | ✅                         |
+| Open an email (`/scheduled/:id`, `/sent/:id`): sender, recipient, time, body, attachments        | ✅                         |
 | Search with 300 ms debounce, stored in the URL (`?q=`), match highlighting, `/` to focus         | ✅                         |
 | Loading skeletons, empty states (no emails, no search results), error state with retry           | ✅                         |
-| Compose page: subject, body, CSV/text upload with address count, start time, delay, hourly limit | ✅                         |
-| Live pacing summary (emails per hour, estimated last send)                                       | ✅                         |
+| Compose: From mailbox, To chips + CSV/text list upload, subject, delay, hourly limit             | ✅                         |
+| Rich-text editor (bold, italic, underline, size, alignment, lists, indent, quote, strikethrough) | ✅                         |
+| Attachments with image thumbnails (10 MB each, up to 10); send-time picker with presets          | ✅                         |
+| Attachment storage on the backend (needs object storage)                                         | 🚧                         |
+| Live pacing hint (email count, estimated last send)                                              | ✅                         |
 | Form validation with the shared zod schema, success/error toasts                                 | ✅                         |
 | Responsive layout with mobile drawer                                                             | ✅                         |
 | Logo generated with boring-avatars; icons from Hugeicons                                         | ✅                         |

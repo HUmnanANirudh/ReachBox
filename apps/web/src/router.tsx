@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   ComposePage,
   DashboardLayout,
+  EmailDetailPage,
   EmailListPage,
   LandingPage,
   LoginPage,
@@ -59,6 +60,22 @@ const sentRoute = createRoute({
   validateSearch: listSearch,
   component: () => <EmailListPage view="sent" />,
 });
+const scheduledEmailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/scheduled/$emailId",
+  component: function ScheduledEmail() {
+    const { emailId } = scheduledEmailRoute.useParams();
+    return <EmailDetailPage key={emailId} view="scheduled" emailId={emailId} />;
+  },
+});
+const sentEmailRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/sent/$emailId",
+  component: function SentEmail() {
+    const { emailId } = sentEmailRoute.useParams();
+    return <EmailDetailPage key={emailId} view="sent" emailId={emailId} />;
+  },
+});
 const composeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/compose",
@@ -68,7 +85,14 @@ const composeRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   landingRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, scheduledRoute, sentRoute, composeRoute]),
+  appRoute.addChildren([
+    dashboardRoute,
+    scheduledRoute,
+    scheduledEmailRoute,
+    sentRoute,
+    sentEmailRoute,
+    composeRoute,
+  ]),
 ]);
 
 export const router = createRouter({

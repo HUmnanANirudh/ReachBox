@@ -13,6 +13,8 @@ export function DashboardLayout() {
   const menuOpen = openedOn === pathname;
   const setMenuOpen = (open: boolean) => setOpenedOn(open ? pathname : null);
   const showSearch = pathname !== "/compose";
+  // Searching from an open email goes back to the list it came from.
+  const listPath = pathname.startsWith("/sent") ? "/sent" : "/scheduled";
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -45,7 +47,7 @@ export function DashboardLayout() {
           >
             <Icon icon={Menu01Icon} size={18} />
           </button>
-          {showSearch && <SearchBar key={pathname} />}
+          {showSearch && <SearchBar key={listPath} listPath={listPath} />}
           <span className="ml-auto hidden rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-500 sm:inline">
             Prototype · sample data
           </span>
