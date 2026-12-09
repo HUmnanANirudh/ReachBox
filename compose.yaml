@@ -1,0 +1,52 @@
+# Local development — only Docker is required.
+#   cp .env.example .env   (fill in Neon + Redis Cloud values)
+#   docker compose watch   (start + live-sync source changes)
+name: reachbox
+
+x-dev: &dev
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  image: reachbox-dev
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *dev
+    command: bun --watch apps/api/src/index.ts
+    ports:
+      - "${PORT:-4000}:${PORT:-4000}"
+    volumes:
+      # Generated migrations must land on the host so they can be committed.
+      - ./packages/database/drizzle:/app/packages/database/drizzle
+    develop:
+      watch:
+        - { action: sync, path: ./apps/api/src, target: /app/apps/api/src }
+        - { action: sync, path: ./packages, target: /app/packages, ignore: [node_modules/] }
+        - { action: rebuild, path: ./bun.lock }
+        - { action: rebuild, path: ./apps/api/package.json }
+
+  web:
+    <<: *dev
+    command: bun run --cwd apps/web dev --host 0.0.0.0
+    ports:
+      - "5173:5173"
+    environment:
+      # Inside the compose network the API is reachable by service name.
+      API_PROXY_TARGET: http://api:${PORT:-4000}
+    depends_on:
+      - api
+    develop:
+      watch:
+        - { action: sync, path: ./apps/web/src, target: /app/apps/web/src }
+        - { action: sync, path: ./apps/web/index.html, target: /app/apps/web/index.html }
+        - {
+            action: sync,
+            path: ./packages/shared,
+            target: /app/packages/shared,
+            ignore: [node_modules/],
+          }
+        - { action: rebuild, path: ./bun.lock }
+        - { action: rebuild, path: ./apps/web/package.json }
+        - { action: rebuild, path: ./apps/web/vite.config.ts }

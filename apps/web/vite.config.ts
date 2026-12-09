@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
     server: {
       port: 5173,
-      proxy: { "/api": `http://localhost:${env.PORT ?? 4000}` },
+      proxy: { "/api": env.API_PROXY_TARGET ?? `http://localhost:${env.PORT ?? 4000}` },
     },
   };
 });

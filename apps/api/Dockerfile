@@ -1,0 +1,27 @@
+FROM docker.io/oven/bun:1.4 AS build
+WORKDIR /app
+
+COPY package.json bun.lock ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+COPY packages/database/package.json packages/database/
+COPY packages/redis/package.json packages/redis/
+RUN bun install --frozen-lockfile
+
+COPY tsconfig.base.json ./
+COPY packages packages
+COPY apps/api apps/api
+
+RUN bun build apps/api/src/index.ts --target=bun --outdir=dist --minify
+
+FROM docker.io/oven/bun:1.4-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=8080
+
+COPY --from=build --chown=bun:bun /app/dist ./dist
+
+USER bun
+EXPOSE 8080
+CMD ["bun", "dist/index.js"]

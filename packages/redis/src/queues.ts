@@ -19,4 +19,3 @@ export function createEmailQueue(connection: RedisConnection) {
 }
 
 export type EmailQueue = ReturnType<typeof createEmailQueue>;
-  

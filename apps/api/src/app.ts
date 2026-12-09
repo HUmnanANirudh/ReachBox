@@ -3,7 +3,7 @@ import { createDb } from "@reachbox/database";
 import { createEmailQueue, createRedisConnection } from "@reachbox/redis";
 import { env } from "./config";
 import { createEmailController } from "./controllers";
-import { cors, errorHandler, notFound } from "./middlewares";
+import { cors, errorHandler, noStore, notFound } from "./middlewares";
 import { createEmailRepository } from "./repositories";
 import { apiRouter } from "./routes";
 import { createEmailService } from "./services";
@@ -22,7 +22,7 @@ export function createApp() {
   app.disable("x-powered-by");
   app.use(cors(env.WEB_ORIGIN));
   app.use(express.json({ limit: "2mb" }));
-  app.use("/api", apiRouter({ email: emailController }));
+  app.use("/api", noStore, apiRouter({ email: emailController }));
   app.use(notFound);
   app.use(errorHandler);
 

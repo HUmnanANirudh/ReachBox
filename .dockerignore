@@ -1,0 +1,29 @@
+# dependencies & build output (reinstalled/rebuilt inside the image)
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+coverage
+
+# secrets — never bake into an image; inject at runtime (e.g. Secret Manager)
+**/.env
+**/.env.*
+!.env.example
+**/*.pem
+**/*.key
+
+# VCS / editor / OS
+.git
+.gitignore
+**/.gitignore
+.vscode
+.idea
+.claude
+**/.DS_Store
+**/*.log
+
+# docker files themselves
+**/Dockerfile
+.dockerignore
+Dockerfile.dev
+compose.yaml
+firebase.json
