@@ -94,8 +94,9 @@ export function EmailListPage({ view }: { view: EmailView }) {
         )}
       </div>
 
+      {/* h-16 matches the sidebar profile so both top borders line up. */}
       {data && data.total > 0 && (
-        <footer className="shrink-0 border-t border-zinc-200 px-4 py-2 md:px-6">
+        <footer className="flex h-16 shrink-0 items-center border-t border-zinc-200 px-4 md:px-6">
           <Pagination
             page={data.page}
             pageSize={data.pageSize}

@@ -58,8 +58,8 @@ export function Sidebar({ className }: { className?: string }) {
         ))}
       </nav>
 
-      <div className="mt-auto border-t border-zinc-200 p-3">
-        <div className="flex items-center gap-2.5 rounded-md px-1.5 py-1">
+      <div className="mt-auto flex h-16 shrink-0 items-center border-t border-zinc-200 px-3">
+        <div className="flex w-full items-center gap-2.5 rounded-md px-1.5">
           <UserAvatar name={mockUser.name} size={30} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-medium text-zinc-900">{mockUser.name}</p>

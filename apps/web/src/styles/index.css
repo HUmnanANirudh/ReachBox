@@ -63,7 +63,6 @@
   }
 }
 
-/* Rich text in the compose editor and the open email view. */
 @layer components {
   .email-body {
     @apply text-sm leading-relaxed text-zinc-800;

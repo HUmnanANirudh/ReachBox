@@ -25,7 +25,10 @@ export function Pagination({
   const to = Math.min(page * pageSize, total);
 
   return (
-    <nav aria-label="Pagination" className="flex items-center gap-4 text-[13px] text-zinc-600">
+    <nav
+      aria-label="Pagination"
+      className="flex w-full items-center gap-4 text-[13px] text-zinc-600"
+    >
       <label className="flex items-center gap-2">
         <span className="hidden sm:inline">Rows per page</span>
         <span className="relative">

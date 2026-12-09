@@ -48,11 +48,8 @@ export function DashboardLayout() {
           >
             <Icon icon={Menu01Icon} size={18} />
           </button>
-          {showSearch && <SearchBar key={listPath} listPath={listPath} />}
-          {pathname === listPath && <FilterMenu key={listPath} listPath={listPath} />}
-          <span className="ml-auto hidden rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-500 sm:inline">
-            Prototype · sample data
-          </span>
+          {showSearch && <SearchBar key={`search-${listPath}`} listPath={listPath} />}
+          {pathname === listPath && <FilterMenu listPath={listPath} />}
         </div>
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
