@@ -39,6 +39,16 @@ const EditEmailPage = lazyRouteComponent(
   "EditEmailPage",
 );
 
+/** Loaded on demand so the landing page doesn't ship the auth client. */
+const signedIn = async () => {
+  const { authClient } = await import("./lib/auth-client");
+  return !!(await authClient.getSession()).data;
+};
+
+const guestOnly = async () => {
+  if (await signedIn()) throw redirect({ to: "/scheduled" });
+};
+
 const rootRoute = createRootRoute({
   component: Outlet,
   notFoundComponent: NotFoundPage,
@@ -52,17 +62,22 @@ const landingRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
+  beforeLoad: guestOnly,
   component: LoginPage,
 });
 const signupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/signup",
+  beforeLoad: guestOnly,
   component: SignupPage,
 });
 
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "app",
+  beforeLoad: async () => {
+    if (!(await signedIn())) throw redirect({ to: "/login" });
+  },
   component: DashboardLayout,
 });
 

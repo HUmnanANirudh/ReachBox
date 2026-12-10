@@ -11,12 +11,15 @@ export type AuthMethod = "google" | "email";
 export function AuthForm({
   mode,
   pending,
+  error,
   onGoogle,
   onEmail,
 }: {
   mode: AuthMode;
   /** Which method is in flight, if any. Both are disabled while one runs. */
   pending: AuthMethod | null;
+  /** Message from the auth server, shown above the form. */
+  error?: string;
   onGoogle: () => void;
   onEmail: (values: Credentials) => void;
 }) {
@@ -28,6 +31,12 @@ export function AuthForm({
         {copy.title}
       </h1>
       <p className="mt-2 text-pretty text-zinc-500">{copy.lead}</p>
+
+      {error && (
+        <p role="alert" className="mt-6 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
 
       <Button
         variant="secondary"
