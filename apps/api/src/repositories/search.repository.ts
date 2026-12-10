@@ -85,6 +85,7 @@ export function createSearchRepository(url: string) {
           },
         }),
       });
+      // eslint-disable-next-line no-underscore-dangle -- Elasticsearch's field name
       return (body.hits as { hits: { _id: string }[] }).hits.map((h) => h._id);
     },
   };
