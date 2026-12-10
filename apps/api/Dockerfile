@@ -21,6 +21,8 @@ ENV NODE_ENV=production
 ENV PORT=8080
 
 COPY --from=build --chown=bun:bun /app/dist ./dist
+# The API applies these on startup (see packages/database/src/migrations.ts).
+COPY --from=build --chown=bun:bun /app/packages/database/drizzle ./drizzle
 
 USER bun
 EXPOSE 8080
