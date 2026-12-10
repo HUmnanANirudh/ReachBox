@@ -1,15 +1,11 @@
 import { Clock01Icon, PencilEdit02Icon, Search01Icon, SentIcon } from "@hugeicons/core-free-icons";
 import { Icon, Logo } from "@/components";
-import { mockEmailStore } from "@/mocks";
+import { PREVIEW_EMAILS } from "../content/preview";
 // Direct file import, not the emails barrel: keeps the dashboard pages out of this chunk.
 import { EmailTable } from "../../dashboard/emails/email-table";
 
 /** A static, scaled-down rendering of the real dashboard components. */
 export function ProductPreview() {
-  const rows = mockEmailStore
-    .filter((e) => e.status === "scheduled" || e.status === "sending")
-    .slice(0, 6);
-
   return (
     <div aria-hidden inert className="text-left">
       <div className="flex">
@@ -35,7 +31,7 @@ export function ProductPreview() {
           </div>
           <div className="px-4 pt-4 pb-1 text-sm font-semibold text-zinc-900">Scheduled</div>
           <div className="px-1 pb-2">
-            <EmailTable view="scheduled" emails={rows} readOnly />
+            <EmailTable view="scheduled" emails={PREVIEW_EMAILS} readOnly />
           </div>
         </div>
       </div>

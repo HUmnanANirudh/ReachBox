@@ -26,6 +26,11 @@ export function useEmail(id: string) {
   });
 }
 
+/** Mailboxes the API can send from; they change only with the server's config. */
+export function useSenders() {
+  return useQuery({ queryKey: ["senders"], queryFn: emailsApi.senders, staleTime: Infinity });
+}
+
 export function useEmailCounts() {
   return useQuery({ queryKey: emailKeys.counts(), queryFn: emailsApi.counts });
 }

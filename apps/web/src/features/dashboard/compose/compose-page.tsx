@@ -3,9 +3,9 @@ import { scheduleEmailsSchema, sendTimeAt } from "@reachbox/shared";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Icon, Spinner, useToast } from "@/components";
-import { useScheduleEmails } from "@/hooks";
+import { useScheduleEmails, useSenders } from "@/hooks";
 import { cn, formatSendTime, formatTime, pluralize } from "@/lib";
-import { mockSenders } from "@/mocks";
+import { getErrorMessage } from "@/lib/api-client";
 import { AttachmentCard } from "../emails";
 import { AttachButton } from "./attach-button";
 import { ComposeRow, NumberField, sendButtonStyles, useFieldErrors } from "./compose-fields";
@@ -19,7 +19,9 @@ export function ComposePage() {
   const toast = useToast();
   const schedule = useScheduleEmails();
 
-  const [sender, setSender] = useState(mockSenders[0]!);
+  const senders = useSenders().data ?? [];
+  const [picked, setSender] = useState<string>();
+  const sender = picked ?? senders[0] ?? "";
   const [typed, setTyped] = useState<string[]>([]);
   const [list, setList] = useState<UploadedList | null>(null);
   const [subject, setSubject] = useState("");
@@ -68,11 +70,11 @@ export function ComposePage() {
         });
         void navigate({ to: "/scheduled" });
       },
-      onError: () =>
+      onError: (err) =>
         toast.show({
           tone: "error",
           title: "Couldn't schedule emails",
-          description: "Try again in a moment.",
+          description: getErrorMessage(err),
         }),
     });
   }
@@ -116,7 +118,7 @@ export function ComposePage() {
               onChange={(e) => setSender(e.target.value)}
               className="h-8 max-w-full appearance-none truncate rounded-md bg-zinc-100 pr-8 pl-3 text-sm text-zinc-900 transition-colors hover:bg-zinc-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500"
             >
-              {mockSenders.map((s) => (
+              {senders.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>

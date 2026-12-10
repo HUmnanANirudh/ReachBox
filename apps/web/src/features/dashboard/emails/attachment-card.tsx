@@ -5,7 +5,7 @@ import { formatBytes } from "@/lib";
 
 interface AttachmentCardProps {
   attachment: Attachment;
-  /** Object URL for image thumbnails (compose only; files aren't stored in the prototype). */
+  /** Object URL for image thumbnails (compose only). */
   previewUrl?: string;
   onRemove?: () => void;
 }
