@@ -10,7 +10,7 @@ interface Flags {
 export function createLimitAlert(deps: {
   redis: Flags;
   findWebhook: (userId: string) => Promise<string | undefined>;
-  post?: typeof fetch;
+  post?: (url: string, init: RequestInit) => Promise<Response>;
 }) {
   const { redis, findWebhook, post = fetch } = deps;
   return async (email: { userId: string; sender: string }, resumesAt: Date) => {

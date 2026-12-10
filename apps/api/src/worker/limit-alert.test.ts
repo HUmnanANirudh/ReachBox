@@ -15,7 +15,7 @@ test("posts once per user, sender and window", async () => {
   const alert = createLimitAlert({
     redis: redis(),
     findWebhook: async () => "https://hooks.slack.test/x",
-    post: (async (url: string) => (posts.push(url), new Response("ok"))) as typeof fetch,
+    post: async (url: string) => (posts.push(url), new Response("ok")),
   });
   await alert(email, window);
   await alert(email, window);
@@ -28,7 +28,7 @@ test("stays quiet without a connected webhook", async () => {
   const alert = createLimitAlert({
     redis: redis(),
     findWebhook: async () => undefined,
-    post: (async () => ((posted = true), new Response())) as typeof fetch,
+    post: async () => ((posted = true), new Response()),
   });
   await alert(email, window);
   expect(posted).toBe(false);
