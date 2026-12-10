@@ -61,22 +61,25 @@ export function ComposePage() {
       return;
     }
     setErrors({});
-    schedule.mutate(result.data, {
-      onSuccess: ({ count }) => {
-        toast.show({
-          tone: "success",
-          title: `${pluralize(count, "email")} scheduled`,
-          description: `First send ${formatSendTime(result.data.startAt).toLowerCase()}.`,
-        });
-        void navigate({ to: "/scheduled" });
+    schedule.mutate(
+      { input: result.data, files: attachments.files.map((f) => f.file) },
+      {
+        onSuccess: ({ count }) => {
+          toast.show({
+            tone: "success",
+            title: `${pluralize(count, "email")} scheduled`,
+            description: `First send ${formatSendTime(result.data.startAt).toLowerCase()}.`,
+          });
+          void navigate({ to: "/scheduled" });
+        },
+        onError: (err) =>
+          toast.show({
+            tone: "error",
+            title: "Couldn't schedule emails",
+            description: getErrorMessage(err),
+          }),
       },
-      onError: (err) =>
-        toast.show({
-          tone: "error",
-          title: "Couldn't schedule emails",
-          description: getErrorMessage(err),
-        }),
-    });
+    );
   }
 
   return (

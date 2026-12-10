@@ -4,6 +4,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
 import { buttonStyles, Icon, Skeleton, Spinner, useToast } from "@/components";
 import { EmailLockedError } from "@/api";
+import { getErrorMessage } from "@/lib/api-client";
 import { useEmail, useUpdateEmail } from "@/hooks";
 import { cn, formatSendTime, sanitizeHtml } from "@/lib";
 import { AttachmentCard, EmailLoadError, EmptyState, StatusBadge } from "../emails";
@@ -78,25 +79,28 @@ function EditForm({ email }: { email: Email }) {
       if (showZodErrors(result.error).scheduledAt) setPickerOpen(true);
       return;
     }
-    update.mutate(result.data, {
-      onSuccess: (saved) => {
-        toast.show({
-          tone: "success",
-          title: "Changes saved",
-          description: `Sends ${formatSendTime(saved.scheduledAt).toLowerCase()}.`,
-        });
-        void backToEmail();
+    update.mutate(
+      { input: result.data, files: added.files.map((f) => f.file) },
+      {
+        onSuccess: (saved) => {
+          toast.show({
+            tone: "success",
+            title: "Changes saved",
+            description: `Sends ${formatSendTime(saved.scheduledAt).toLowerCase()}.`,
+          });
+          void backToEmail();
+        },
+        onError: (err) =>
+          toast.show({
+            tone: "error",
+            title: err instanceof EmailLockedError ? "Too late to edit" : "Couldn't save changes",
+            description:
+              err instanceof EmailLockedError
+                ? "This email already started sending."
+                : "Try again in a moment.",
+          }),
       },
-      onError: (err) =>
-        toast.show({
-          tone: "error",
-          title: err instanceof EmailLockedError ? "Too late to edit" : "Couldn't save changes",
-          description:
-            err instanceof EmailLockedError
-              ? "This email already started sending."
-              : "Try again in a moment.",
-        }),
-    });
+    );
   }
 
   return (

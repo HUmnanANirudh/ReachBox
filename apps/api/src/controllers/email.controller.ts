@@ -15,6 +15,15 @@ export function createEmailController(service: EmailService) {
       res.json({ data: service.senders() });
     },
 
+    async upload(req: Request, res: Response) {
+      const file = await service.upload(req.user!.id, {
+        name: decodeURIComponent(req.get("X-File-Name") ?? ""),
+        contentType: req.get("Content-Type") ?? "application/octet-stream",
+        content: Buffer.isBuffer(req.body) ? req.body : new Uint8Array(),
+      });
+      res.status(201).json({ data: file });
+    },
+
     async list(req: Request, res: Response) {
       res.json({ data: await service.list(req.user!.id, res.locals.query as EmailListQuery) });
     },

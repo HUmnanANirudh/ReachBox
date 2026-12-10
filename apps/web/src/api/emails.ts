@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import type {
   ApiSuccess,
+  Attachment,
   Email,
   EmailCounts,
   EmailListQuery,
@@ -36,6 +37,23 @@ async function unwrap<T>(request: Promise<{ data: ApiSuccess<T> }>, id?: string)
   }
 }
 
+/** Uploads one file's bytes; the returned id is what an email references. */
+const upload = (file: File) =>
+  unwrap<Attachment>(
+    api.post("/attachments", file, {
+      headers: {
+        "Content-Type": file.type || "application/octet-stream",
+        "X-File-Name": encodeURIComponent(file.name),
+      },
+    }),
+  );
+
+/** Files already stored (they have an id), then the newly picked ones once uploaded. */
+const withUploads = async (attachments: Attachment[], files: File[]) => [
+  ...attachments.filter((a) => a.id),
+  ...(await Promise.all(files.map(upload))),
+];
+
 export const emailsApi = {
   list: (params: EmailListQuery) => unwrap<Paginated<Email>>(api.get("/emails", { params })),
   get: (id: string) => unwrap<Email>(api.get(`/emails/${id}`), id),
@@ -44,8 +62,19 @@ export const emailsApi = {
   setStarred: async (id: string, starred: boolean) => {
     await unwrap(api.put(`/emails/${id}/star`, { starred }), id);
   },
-  update: (id: string, input: UpdateEmailInput) =>
-    unwrap<Email>(api.patch(`/emails/${id}`, input), id),
-  schedule: (input: ScheduleEmailsInput) =>
-    unwrap<{ count: number }>(api.post("/emails/schedule", input)),
+  update: async (id: string, input: UpdateEmailInput, files: File[]) =>
+    unwrap<Email>(
+      api.patch(`/emails/${id}`, {
+        ...input,
+        attachments: await withUploads(input.attachments, files),
+      }),
+      id,
+    ),
+  schedule: async (input: ScheduleEmailsInput, files: File[]) =>
+    unwrap<{ count: number }>(
+      api.post("/emails/schedule", {
+        ...input,
+        attachments: await withUploads(input.attachments, files),
+      }),
+    ),
 };

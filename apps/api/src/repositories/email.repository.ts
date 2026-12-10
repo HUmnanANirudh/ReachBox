@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  attachments,
   desc,
   emails,
   eq,
@@ -80,6 +81,29 @@ export function createEmailRepository(db: Database) {
       });
     },
 
+    async saveAttachment(row: typeof attachments.$inferInsert) {
+      const [saved] = await db.insert(attachments).values(row).returning({
+        id: attachments.id,
+        name: attachments.name,
+        size: attachments.size,
+        contentType: attachments.contentType,
+      });
+      return saved!;
+    },
+
+    /** Metadata of the user's own uploads among `ids`; missing or foreign ids are left out. */
+    findAttachments(userId: string, ids: string[]) {
+      return db
+        .select({
+          id: attachments.id,
+          name: attachments.name,
+          size: attachments.size,
+          contentType: attachments.contentType,
+        })
+        .from(attachments)
+        .where(and(eq(attachments.userId, userId), inArray(attachments.id, ids)));
+    },
+
     async setStarred(userId: string, id: string, starred: boolean) {
       const [row] = await db
         .update(emails)
@@ -93,7 +117,7 @@ export function createEmailRepository(db: Database) {
     async updateScheduled(
       userId: string,
       id: string,
-      patch: Pick<NewEmailRow, "subject" | "body" | "scheduledAt">,
+      patch: Pick<NewEmailRow, "subject" | "body" | "scheduledAt" | "attachments">,
     ) {
       const [row] = await db
         .update(emails)
@@ -122,6 +146,13 @@ export function createEmailRepository(db: Database) {
         )
         .returning();
       return row;
+    },
+
+    /** File bytes for sending, in the order the email lists them. */
+    async attachmentFiles(ids: string[]) {
+      if (!ids.length) return [];
+      const rows = await db.select().from(attachments).where(inArray(attachments.id, ids));
+      return ids.flatMap((id) => rows.filter((r) => r.id === id));
     },
 
     async findById(id: string) {

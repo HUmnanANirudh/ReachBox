@@ -46,11 +46,17 @@ export function createSendEmail(deps: {
     }
 
     try {
+      const files = await repo.attachmentFiles(email.attachments.map((a) => a.id));
       const info = await transport.sendMail({
         from: email.sender,
         to: email.recipient,
         subject: email.subject,
         html: email.body,
+        attachments: files.map((f) => ({
+          filename: f.name,
+          content: Buffer.from(f.content),
+          contentType: f.contentType,
+        })),
       });
       await repo.markSent(email.id);
       const preview = getTestMessageUrl(info);
