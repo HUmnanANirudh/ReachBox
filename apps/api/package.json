@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "bun --env-file=../../.env --watch src/index.ts",
     "start": "bun --env-file=../../.env src/index.ts",
-    "build": "bun build src/index.ts --target=bun --outdir=dist",
+    "dev:worker": "bun --env-file=../../.env --watch src/worker.ts",
+    "worker": "bun --env-file=../../.env src/worker.ts",
+    "build": "bun build src/index.ts src/worker.ts --target=bun --outdir=dist",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
