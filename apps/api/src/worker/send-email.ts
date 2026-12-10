@@ -3,6 +3,7 @@ import { getTestMessageUrl, type Transporter } from "nodemailer";
 import type { EmailJobData } from "@reachbox/shared";
 import { CLAIM_TIMEOUT_MS, type EmailRepository } from "../repositories";
 import type { HourlyLimit } from "./hourly-limit";
+import type { LimitAlert } from "./limit-alert";
 
 /** Hands the job back to BullMQ to run again at `at`; the job isn't failed or retried. */
 async function delayUntil(job: Job, token: string | undefined, at: Date): Promise<never> {
@@ -19,8 +20,9 @@ export function createSendEmail(deps: {
   repo: EmailRepository;
   hourlyLimit: HourlyLimit;
   transports: ReadonlyMap<string, Transporter>;
+  limitAlert?: LimitAlert;
 }) {
-  const { repo, hourlyLimit, transports } = deps;
+  const { repo, hourlyLimit, transports, limitAlert } = deps;
 
   return async (job: Job<EmailJobData>, token?: string) => {
     const { emailId } = job.data;
@@ -46,6 +48,8 @@ export function createSendEmail(deps: {
     const nextWindow = await hourlyLimit.take(email.sender);
     if (nextWindow) {
       await repo.release(email.id, nextWindow);
+      // Best effort and off the send path: a Slack outage must not hold up the queue.
+      limitAlert?.(email, nextWindow).catch((e) => console.error("slack alert failed:", e));
       return delayUntil(job, token, nextWindow);
     }
 

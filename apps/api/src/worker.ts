@@ -9,12 +9,15 @@ import {
   Worker,
 } from "@reachbox/redis";
 import { loadWorkerEnv } from "./config";
-import { createEmailRepository } from "./repositories";
+import { createEmailRepository, createSlackRepository } from "./repositories";
 import { createHourlyLimit } from "./worker/hourly-limit";
+import { createLimitAlert } from "./worker/limit-alert";
 import { createSendEmail } from "./worker/send-email";
 
 const env = loadWorkerEnv();
-const repo = createEmailRepository(createDb(env.DATABASE_URL));
+const db = createDb(env.DATABASE_URL);
+const repo = createEmailRepository(db);
+const slack = createSlackRepository(db);
 const connection = createRedisConnection(env.REDIS_URL);
 const counters = new RedisClient(env.REDIS_URL);
 const queue = createEmailQueue(connection);
@@ -44,6 +47,10 @@ const worker = new Worker(
     repo,
     hourlyLimit: createHourlyLimit(counters, env.MAX_EMAILS_PER_HOUR_PER_SENDER),
     transports,
+    limitAlert: createLimitAlert({
+      redis: counters,
+      findWebhook: async (userId) => (await slack.find(userId))?.webhookUrl,
+    }),
   }),
   {
     connection,

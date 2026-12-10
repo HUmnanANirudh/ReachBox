@@ -33,6 +33,9 @@ const apiSchema = z.object({
   NEON_AUTH_JWKS_URL: z.url(),
   /** Guards the Bull Board at /api/admin/queues; required to see it in production. */
   BULL_BOARD_PASSWORD: z.string().min(8).optional(),
+  /** A Slack app (api.slack.com/apps) enables "Connect Slack"; leave both unset to hide it. */
+  SLACK_CLIENT_ID: z.string().min(1).optional(),
+  SLACK_CLIENT_SECRET: z.string().min(1).optional(),
 });
 
 const workerSchema = z.object({
