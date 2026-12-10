@@ -5,6 +5,7 @@ import {
   desc,
   emails,
   eq,
+  gt,
   ilike,
   inArray,
   lte,
@@ -18,6 +19,8 @@ import type { EmailStatus } from "@reachbox/shared";
 export interface EmailPageFilter {
   statuses: readonly EmailStatus[];
   q?: string;
+  /** Matches found by the search index; used instead of `q` when present. */
+  ids?: string[];
   starred?: boolean;
   newestFirst: boolean;
   limit: number;
@@ -44,7 +47,11 @@ export function createEmailRepository(db: Database) {
         eq(emails.userId, userId),
         inArray(emails.status, [...filter.statuses]),
         filter.starred === undefined ? undefined : eq(emails.starred, filter.starred),
-        search ? or(ilike(emails.recipient, search), ilike(emails.subject, search)) : undefined,
+        filter.ids
+          ? inArray(emails.id, filter.ids)
+          : search
+            ? or(ilike(emails.recipient, search), ilike(emails.subject, search))
+            : undefined,
       );
       const [rows, total] = await Promise.all([
         db
@@ -132,6 +139,26 @@ export function createEmailRepository(db: Database) {
         .where(and(owned(userId, id), eq(emails.status, "scheduled")))
         .returning();
       return row;
+    },
+
+    /** Every email's searchable text, a chunk at a time, for filling a new search index. */
+    async *searchDocs() {
+      for (let after = ""; ;) {
+        const chunk = await db
+          .select({
+            id: emails.id,
+            userId: emails.userId,
+            recipient: emails.recipient,
+            subject: emails.subject,
+          })
+          .from(emails)
+          .where(after ? gt(emails.id, after) : undefined)
+          .orderBy(asc(emails.id))
+          .limit(1000);
+        if (!chunk.length) return;
+        yield chunk;
+        after = chunk.at(-1)!.id;
+      }
     },
 
     // ---- Worker ----

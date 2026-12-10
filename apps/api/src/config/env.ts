@@ -36,6 +36,8 @@ const apiSchema = z.object({
   /** A Slack app (api.slack.com/apps) enables "Connect Slack"; leave both unset to hide it. */
   SLACK_CLIENT_ID: z.string().min(1).optional(),
   SLACK_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Search through Elasticsearch (typo-tolerant, prefix as you type); Postgres if unset. */
+  ELASTICSEARCH_URL: z.url().optional(),
 });
 
 const workerSchema = z.object({

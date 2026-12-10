@@ -13,7 +13,7 @@ import {
   type UpdateEmailInput,
 } from "@reachbox/shared";
 import { HttpError } from "../lib";
-import type { EmailRepository } from "../repositories";
+import type { EmailRepository, SearchRepository } from "../repositories";
 
 const toDto = (row: EmailRow): Email => ({
   id: row.id,
@@ -35,8 +35,23 @@ export function createEmailService(deps: {
   queue: EmailQueue;
   /** Mailboxes the worker can send from (SMTP_SENDERS). */
   senders: readonly string[];
+  /** Elasticsearch, when configured; otherwise search runs in Postgres. */
+  search?: SearchRepository;
 }) {
-  const { repo, queue, senders } = deps;
+  const { repo, queue, senders, search } = deps;
+
+  /** Keeps the index in step after a write. The rows are saved either way, so a failure here is logged, not thrown. */
+  const reindex = (rows: EmailRow[]) =>
+    search?.index(rows).catch((error) => console.error("search index failed:", error));
+
+  /** Matching ids from the search index, or undefined to search in Postgres instead. */
+  const searchIds = (userId: string, q: string | undefined) =>
+    q && search
+      ? search.find(userId, q).catch((error) => {
+          console.error("search failed, using Postgres:", error);
+          return undefined;
+        })
+      : undefined;
 
   /** The stored metadata for the client's list; every file must be this user's upload. */
   async function ownedAttachments(userId: string, list: Attachment[]) {
@@ -71,6 +86,7 @@ export function createEmailService(deps: {
       const filter = {
         statuses,
         q: query.q,
+        ids: await searchIds(userId, query.q),
         starred: query.starred,
         newestFirst: query.status === "sent",
         limit: query.pageSize,
@@ -136,6 +152,7 @@ export function createEmailService(deps: {
         })),
       );
       await enqueueEmails(queue, rows);
+      await reindex(rows);
       return { count: rows.length };
     },
 
@@ -150,6 +167,7 @@ export function createEmailService(deps: {
         if (!(await repo.findOwned(userId, id))) throw notFound();
         throw new HttpError(409, "This email already started sending");
       }
+      await reindex([row]);
       // Move the waiting job to the new time. If it already fired, the worker sees the
       // row isn't due yet and re-delays it, so the row is what counts either way.
       const job = await queue.getJob(id);

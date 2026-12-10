@@ -4,7 +4,11 @@ import { createEmailQueue, createRedisConnection } from "@reachbox/redis";
 import type { ApiEnv } from "./config";
 import { createEmailController, createSlackController } from "./controllers";
 import { cors, createRequireAuth, errorHandler, noStore, notFound } from "./middlewares";
-import { createEmailRepository, createSlackRepository } from "./repositories";
+import {
+  createEmailRepository,
+  createSearchRepository,
+  createSlackRepository,
+} from "./repositories";
 import { apiRouter, QUEUE_BOARD_PATH, queueBoard } from "./routes";
 import { createEmailService, createSlackService } from "./services";
 
@@ -14,8 +18,16 @@ export function createApp(env: ApiEnv) {
   const redis = createRedisConnection(env.REDIS_URL);
   const emailQueue = createEmailQueue(redis);
 
+  const emailRepo = createEmailRepository(db);
+  const search = env.ELASTICSEARCH_URL ? createSearchRepository(env.ELASTICSEARCH_URL) : undefined;
+  // First run against an empty cluster: build the index from Postgres in the background.
+  search
+    ?.ensure(emailRepo.searchDocs)
+    .catch((error) => console.error("search backfill failed:", error));
+
   const emailService = createEmailService({
-    repo: createEmailRepository(db),
+    repo: emailRepo,
+    search,
     queue: emailQueue,
     senders: env.SMTP_SENDERS.map((s) => s.user),
   });
