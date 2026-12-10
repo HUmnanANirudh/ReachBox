@@ -3,6 +3,7 @@ import {
   DEFAULT_PAGE_SIZE,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS,
+  MAX_RECIPIENTS,
   PAGE_SIZES,
   SENT_OUTCOMES,
 } from "../constants";
@@ -39,7 +40,10 @@ export const scheduleEmailsSchema = z.object({
   sender: z.email("Pick a sender"),
   subject: subjectSchema,
   body: bodySchema,
-  recipients: z.array(z.email()).min(1, "Add at least one recipient or upload a list"),
+  recipients: z
+    .array(z.email())
+    .min(1, "Add at least one recipient or upload a list")
+    .max(MAX_RECIPIENTS, `Up to ${MAX_RECIPIENTS.toLocaleString("en")} recipients per campaign`),
   startAt: z.iso.datetime({ message: "Pick a start time" }),
   delayBetweenMs: z.number().int().min(0, "Delay can't be negative"),
   hourlyLimit: z.number().int().positive("Hourly limit must be at least 1"),
@@ -53,6 +57,9 @@ export const updateEmailSchema = z.object({
   scheduledAt: z.iso.datetime({ message: "Pick a send time" }),
   attachments: attachmentsSchema,
 });
+
+/** Request body for PUT /emails/:id/star. */
+export const starEmailSchema = z.object({ starred: z.boolean() });
 
 /** Single email as returned by the API. */
 export const emailSchema = z.object({
