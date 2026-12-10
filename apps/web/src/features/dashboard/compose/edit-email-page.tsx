@@ -97,7 +97,7 @@ function EditForm({ email }: { email: Email }) {
             description:
               err instanceof EmailLockedError
                 ? "This email already started sending."
-                : "Try again in a moment.",
+                : getErrorMessage(err),
           }),
       },
     );
