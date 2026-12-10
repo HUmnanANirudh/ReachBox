@@ -2,7 +2,7 @@
 
 An email scheduler service and dashboard. The API accepts email send requests and stores them in Postgres. BullMQ delayed jobs on Redis send each email at its scheduled time through Ethereal (fake SMTP). A React dashboard lets you log in with Google, compose campaigns, and see scheduled and sent emails.
 
-> **Status: work in progress.** The monorepo, tooling, database schema, auth, and API and web skeletons are in place. The scheduler worker, SMTP sending, rate limiting and the dashboard UI are next. Every feature below is marked ✅ done or 🚧 planned, and sections that describe planned work say so.
+> **Status: work in progress.** The API, the scheduler worker (SMTP sending, pacing, hourly caps, retries, restart reconciliation) and the dashboard UI are built. The web app still runs on an in-memory mock; wiring it to the API and Neon Auth is next. Every feature below is marked ✅ done or 🚧 planned, and sections that describe planned work say so.
 
 ---
 
@@ -35,7 +35,7 @@ Dockerfile.dev    Shared dev image used by compose.yaml
 firebase.json     Firebase Hosting config (static web + /api → Cloud Run)
 ```
 
-Each folder exposes a barrel `index.ts`, and code imports from the folder rather than from individual files. Each service builds its own database and Redis clients from its own validated env, so the API and the planned worker can deploy separately.
+Each folder exposes a barrel `index.ts`, and code imports from the folder rather than from individual files. Each service builds its own database and Redis clients from its own validated env, so the API and the worker can deploy separately.
 
 ---
 
@@ -114,7 +114,7 @@ bun run dev           # api on :4000 + web on :5173 (or dev:api / dev:web separa
 
 Open <http://localhost:5173> and click **Login with Google**. Neon Auth trusts `localhost` by default. If you see `invalid domain`, add the origin under **Neon Auth → Trusted domains**.
 
-### Ethereal Email setup 🚧
+### Ethereal Email setup
 
 Ethereal is a fake SMTP service. Mail is accepted but never delivered, and you can view each message in the Ethereal web UI.
 
@@ -130,15 +130,16 @@ Ethereal is a fake SMTP service. Mail is accepted but never delivered, and you c
 
 3. Once emails are sent, open them at <https://ethereal.email/messages> (log in as the sender) or follow the preview URL the worker logs.
 
-### BullMQ worker 🚧
+### BullMQ worker
 
-The worker will live in `apps/worker` as its own service. It will get its own entry in `compose.yaml` and its own `dev:worker` script, so the API and worker scale independently.
+The worker is a second entry point in the API package (`apps/api/src/worker.ts`). It shares the repository and env code but runs as its own process: `bun run dev:worker` locally, the `worker` service in `compose.yaml`, and `bun dist/worker.js` from the production image. So the API and worker scale independently.
 
 ### Scripts
 
 | Command               | Description                               |
 | --------------------- | ----------------------------------------- |
 | `bun run dev`         | Run every app in watch mode               |
+| `bun run dev:worker`  | Run the send worker in watch mode         |
 | `bun run build`       | Build every app                           |
 | `bun run typecheck`   | Type-check every workspace (TypeScript 7) |
 | `bun run lint`        | oxlint                                    |
@@ -179,7 +180,7 @@ gcloud run deploy reachbox-api --image $IMG --region $REGION --allow-unauthentic
 ```
 
 - The service account needs **Secret Manager Secret Accessor**.
-- `--min-instances=1 --no-cpu-throttling` keeps the BullMQ worker running between requests. Without it, Cloud Run pauses the CPU when idle and delayed jobs stall. Once the worker is a separate service, deploy it as a **Cloud Run worker pool** instead, and the API can scale to zero.
+- `--min-instances=1 --no-cpu-throttling` keeps the BullMQ worker running between requests. Without it, Cloud Run pauses the CPU when idle and delayed jobs stall. Better: deploy the same image as a **Cloud Run worker pool** with the command `bun dist/worker.js`, and the API can scale to zero.
 - `--allow-unauthenticated` is required for Firebase Hosting rewrites. The API enforces auth itself with the Neon JWT.
 - Run `bun run db:migrate` (or `docker compose run --rm api bun run db:migrate`) against production before deploying a schema change.
 
@@ -218,7 +219,7 @@ firebase deploy --only hosting        # predeploy runs the web build
      │ Google OAuth        │ queue.add(delay, jobId)       │ status updates
      ▼                     ▼                               │
 ┌──────────┐        ┌──────────────┐  delayed → wait ┌─────┴────────┐  SMTP  ┌──────────┐
-│ Neon Auth│        │ Redis        │ ──────────────▶ │  worker 🚧   │──────▶ │ Ethereal │
+│ Neon Auth│        │ Redis        │ ──────────────▶ │  worker      │──────▶ │ Ethereal │
 └──────────┘        │ (BullMQ)     │ ◀────────────── │  (BullMQ)    │        └──────────┘
                     └──────────────┘  rate counters  └──────────────┘
 ```
@@ -228,13 +229,14 @@ firebase deploy --only hosting        # predeploy runs the web build
 - **Auth**: the browser signs in with Neon Auth (Google). Each API request carries the Neon JWT as a bearer token. The API verifies it against Neon's JWKS (`jose`), and every query is scoped to `req.user.id`.
 - **End-to-end type safety**: request bodies are zod schemas in `@reachbox/shared`. The web form and the API validation middleware use the same schema, and TypeScript types are inferred from it.
 
-### How scheduling works 🚧
+### How scheduling works
 
 1. `POST /api/emails/schedule` validates the body (subject, body, recipients, start time, delay between emails, hourly limit).
-2. The service computes each recipient's send time: `startAt + i × delayBetweenMs`.
+2. The service computes each recipient's send time with `sendTimeAt` from `@reachbox/shared` (`startAt + i × delayBetweenMs`, spilling into the next hour once the hourly limit is used). The compose form's estimate uses the same function.
 3. It inserts one `emails` row per recipient with `status = 'scheduled'`, all in a single transaction.
 4. It enqueues one BullMQ job per row with `delay = scheduledAt − now` and **`jobId = email.id`**.
 5. When a job's delay expires, BullMQ moves it to the wait list and a worker picks it up.
+6. Editing a scheduled email (`PATCH`) updates the row and moves its delayed job with `changeDelay`. The row is what counts: if a job fires before its row is due, the worker re-delays it to the row's `scheduledAt`.
 
 No cron is involved anywhere. Timing is driven entirely by BullMQ delayed jobs, which are stored in a Redis sorted set keyed by run time.
 
@@ -263,15 +265,16 @@ Two layers:
 | ---------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Worker concurrency           | `WORKER_CONCURRENCY` (default 5)               | BullMQ `Worker({ concurrency })`; each job is safe in parallel thanks to the atomic DB claim                                     |
 | Min delay between sends      | `MIN_SEND_DELAY_MS` (default 2000)             | BullMQ `limiter: { max: 1, duration: MIN_SEND_DELAY_MS }`. The limiter lives in Redis, so it applies across all worker instances |
-| Emails per hour (per sender) | `MAX_EMAILS_PER_HOUR_PER_SENDER` (default 200) | Redis counter `rate:{sender}:{YYYYMMDDHH}` using `INCR` + `EXPIRE 3600`                                                          |
+| Emails per hour (per sender) | `MAX_EMAILS_PER_HOUR_PER_SENDER` (default 200) | Redis counter `rate:{sender}:{hourWindow}` using `INCR` + `EXPIRE 7200`                                                          |
 
 **Chosen delay: at least 2 seconds between sends**, configurable via `MIN_SEND_DELAY_MS`.
 
 **When the hourly limit is reached**, the worker `INCR`s the sender's counter for the current hour window before sending. If the result is over the limit:
 
-- the job is **not dropped or failed**. It is moved back to delayed with `job.moveToDelayed(startOfNextHour + jitter)` and BullMQ's `DelayedError`;
-- the email row stays `scheduled`, with its `scheduledAt` updated to the new time;
-- a **Slack notification** is sent at most once per sender per hour window, enforced with `SET notified:{sender}:{window} NX EX 3600`.
+- the job is **not dropped or failed**. It is moved back to delayed with `job.moveToDelayed(startOfNextHour)` and BullMQ's `DelayedError`;
+- the email row goes back to `scheduled`, with its `scheduledAt` updated to the new time.
+
+**Failures**: an SMTP error releases the row and rethrows, so BullMQ retries with exponential backoff (3 attempts). After the last attempt the row is marked `failed` with the error. A sender with no SMTP credentials fails at once (`UnrecoverableError`).
 
 The counters live in Redis and are atomic (`INCR`), so the limit holds across any number of workers and instances. Nothing is counted in memory.
 
@@ -280,11 +283,20 @@ The counters live in Redis and are atomic (`INCR`), so the limit holds across an
 - Fixed hourly windows are simple and exact per hour, but they allow a burst at a window boundary. A sliding-window log is smoother but costs more Redis memory per send.
 - Moving a job to the next hour keeps it in the queue rather than re-inserting it. Order is preserved approximately because jobs keep their relative delays; strict FIFO would require a single concurrency-1 worker per sender.
 
-### Behaviour under load (1000+ emails at the same time) 🚧
+### Behaviour under load (1000+ emails at the same time)
 
 - The API bulk-inserts rows and uses `queue.addBulk()`, so a 1000-recipient campaign is one transaction plus one Redis round-trip per chunk.
 - Due jobs drain at most one send every `MIN_SEND_DELAY_MS`, at most `WORKER_CONCURRENCY` in flight, and at most the hourly cap per sender.
 - The overflow above the hourly cap moves to the next hour window, then the one after, until every job is sent. Nothing is dropped.
+
+### Known limits
+
+- A worker that crashes mid-send leaves that row in `sending`; nothing reclaims it yet (that needs a claimed-at timestamp and a sweep).
+- Retry attempts count against the sender's hourly cap.
+- The minimum delay spaces out job starts, so the gap at the SMTP server can be a few tens of ms shorter.
+- Attachments are validated but not stored (no object storage yet); the API returns `attachments: []`.
+- `%` and `_` in a search term act as wildcards.
+- The JWT check verifies signature and expiry against the JWKS, not the issuer.
 
 ---
 
@@ -301,17 +313,19 @@ The counters live in Redis and are atomic (`INCR`), so the limit holds across an
 | Request validation with shared zod schemas                              | ✅     |
 | `GET /api/emails?status=scheduled\|sent` (scoped to user)               | ✅     |
 | `GET /api/health`                                                       | ✅     |
+| `GET /api/senders`, `GET /api/emails/counts`, `GET /api/emails/:id`     | ✅     |
+| `PATCH /api/emails/:id` (409 once sending), `PUT /api/emails/:id/star`  | ✅     |
 | BullMQ queue on Bun's Redis client, `jobId` dedupe                      | ✅     |
 | Dockerfile (multi-stage, non-root)                                      | ✅     |
 | Docker-only local dev (`compose.yaml` + `docker compose watch`)         | ✅     |
 | Cloud Run + Firebase Hosting deploy config (`/api` rewrite, `no-store`) | ✅     |
-| `POST /api/emails/schedule` (persist + delayed jobs)                    | 🚧     |
-| Worker service with configurable concurrency                            | 🚧     |
-| Ethereal SMTP sending from multiple senders                             | 🚧     |
-| Min delay between sends (BullMQ limiter)                                | 🚧     |
-| Per-sender hourly rate limit with Redis counters                        | 🚧     |
-| Reschedule into next hour window when limit is hit                      | 🚧     |
-| Restart reconciliation                                                  | 🚧     |
+| `POST /api/emails/schedule` (persist + delayed jobs)                    | ✅     |
+| Worker service with configurable concurrency                            | ✅     |
+| Ethereal SMTP sending from multiple senders                             | ✅     |
+| Min delay between sends (BullMQ limiter)                                | ✅     |
+| Per-sender hourly rate limit with Redis counters                        | ✅     |
+| Reschedule into next hour window when limit is hit                      | ✅     |
+| Restart reconciliation                                                  | ✅     |
 | Slack OAuth connect + notification on limit hit                         | 🚧     |
 | Elasticsearch indexing and search                                       | 🚧     |
 | Live BullMQ dashboard (Bull Board)                                      | 🚧     |
@@ -320,28 +334,28 @@ The counters live in Redis and are atomic (`INCR`), so the limit holds across an
 
 The frontend is currently a **clickable prototype**. Every screen is built and the buttons move between them, but nothing calls the API or Neon Auth yet; all data comes from an in-memory mock (`apps/web/src/mocks`) with simulated latency.
 
-| Feature                                                                                                                                                                                            | Status                     |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Landing page: nav pill, hero with scroll tilt, proof strip, before/after slider, sticky "how it works", feature bento, integrations, testimonials (placeholders), pricing, FAQ thread, closing CTA | ✅                         |
-| Login screen (Continue with Google)                                                                                                                                                                | ✅ prototype, no OAuth     |
-| Real Google OAuth via Neon Auth                                                                                                                                                                    | 🚧 client ready, not wired |
-| Dashboard layout: sidebar (Compose, Scheduled, Sent, profile + logout), top bar                                                                                                                    | ✅                         |
-| Scheduled / Sent tables: rows with bottom borders only, send time, status                                                                                                                          | ✅                         |
-| Star / unstar emails (optimistic update with rollback)                                                                                                                                             | ✅                         |
-| Open an email (`/scheduled/:id`, `/sent/:id`): sender, recipient, time, body, attachments                                                                                                          | ✅                         |
-| Search with 300 ms debounce, stored in the URL (`?q=`), match highlighting, `/` to focus                                                                                                           | ✅                         |
-| Filters next to search: starred (both lists), sent / failed (Sent list), shown as chips                                                                                                            | ✅                         |
-| Pagination: 5 per page by default, 5 / 10 / 20 / 50 selectable, kept in the URL                                                                                                                    | ✅                         |
-| Sticky table header; only the rows scroll, pagination stays at the bottom                                                                                                                          | ✅                         |
-| Edit an email while it's still scheduled (subject, body, send time, attachments)                                                                                                                   | ✅                         |
-| Loading skeletons, empty states (no emails, no search results), error state with retry                                                                                                             | ✅                         |
-| Compose: From mailbox, To chips + CSV/text list upload, subject, delay, hourly limit                                                                                                               | ✅                         |
-| Rich-text editor (bold, italic, underline, size, alignment, lists, indent, quote, strikethrough)                                                                                                   | ✅                         |
-| Attachments with image thumbnails (10 MB each, up to 10); send-time picker with presets                                                                                                            | ✅                         |
-| Attachment storage on the backend (needs object storage)                                                                                                                                           | 🚧                         |
-| Live pacing hint (email count, estimated last send)                                                                                                                                                | ✅                         |
-| Form validation with the shared zod schema, success/error toasts                                                                                                                                   | ✅                         |
-| Responsive layout with mobile drawer                                                                                                                                                               | ✅                         |
-| Logo generated with boring-avatars; icons from Hugeicons                                                                                                                                           | ✅                         |
-| Wire screens to the real API and Neon Auth                                                                                                                                                         | 🚧                         |
-| Connect Slack button                                                                                                                                                                               | 🚧                         |
+| Feature                                                                                                                                                                                                | Status                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| Landing page: nav pill, hero with scroll tilt, proof strip, sticky "how it works", feature bento, integrations, testimonials (placeholders), pricing, scroll-driven FAQ chat ending in the contact CTA | ✅                         |
+| Login screen (Continue with Google)                                                                                                                                                                    | ✅ prototype, no OAuth     |
+| Real Google OAuth via Neon Auth                                                                                                                                                                        | 🚧 client ready, not wired |
+| Dashboard layout: sidebar (Compose, Scheduled, Sent, profile + logout), top bar                                                                                                                        | ✅                         |
+| Scheduled / Sent tables: rows with bottom borders only, send time, status                                                                                                                              | ✅                         |
+| Star / unstar emails (optimistic update with rollback)                                                                                                                                                 | ✅                         |
+| Open an email (`/scheduled/:id`, `/sent/:id`): sender, recipient, time, body, attachments                                                                                                              | ✅                         |
+| Search with 300 ms debounce, stored in the URL (`?q=`), match highlighting, `/` to focus                                                                                                               | ✅                         |
+| Filters next to search: starred (both lists), sent / failed (Sent list), shown as chips                                                                                                                | ✅                         |
+| Pagination: 5 per page by default, 5 / 10 / 20 / 50 selectable, kept in the URL                                                                                                                        | ✅                         |
+| Sticky table header; only the rows scroll, pagination stays at the bottom                                                                                                                              | ✅                         |
+| Edit an email while it's still scheduled (subject, body, send time, attachments)                                                                                                                       | ✅                         |
+| Loading skeletons, empty states (no emails, no search results), error state with retry                                                                                                                 | ✅                         |
+| Compose: From mailbox, To chips + CSV/text list upload, subject, delay, hourly limit                                                                                                                   | ✅                         |
+| Rich-text editor (bold, italic, underline, size, alignment, lists, indent, quote, strikethrough)                                                                                                       | ✅                         |
+| Attachments with image thumbnails (10 MB each, up to 10); send-time picker with presets                                                                                                                | ✅                         |
+| Attachment storage on the backend (needs object storage)                                                                                                                                               | 🚧                         |
+| Live pacing hint (email count, estimated last send)                                                                                                                                                    | ✅                         |
+| Form validation with the shared zod schema, success/error toasts                                                                                                                                       | ✅                         |
+| Responsive layout with mobile drawer                                                                                                                                                                   | ✅                         |
+| Logo generated with boring-avatars; icons from Hugeicons                                                                                                                                               | ✅                         |
+| Wire screens to the real API and Neon Auth                                                                                                                                                             | 🚧                         |
+| Connect Slack button                                                                                                                                                                                   | 🚧                         |
