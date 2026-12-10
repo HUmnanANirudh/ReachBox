@@ -31,6 +31,8 @@ const apiSchema = z.object({
   PORT: z.coerce.number().int().default(4000),
   WEB_ORIGIN: z.url().default("http://localhost:5173"),
   NEON_AUTH_JWKS_URL: z.url(),
+  /** Guards the Bull Board at /api/admin/queues; required to see it in production. */
+  BULL_BOARD_PASSWORD: z.string().min(8).optional(),
 });
 
 const workerSchema = z.object({

@@ -5,7 +5,7 @@ import type { ApiEnv } from "./config";
 import { createEmailController } from "./controllers";
 import { cors, createRequireAuth, errorHandler, noStore, notFound } from "./middlewares";
 import { createEmailRepository } from "./repositories";
-import { apiRouter } from "./routes";
+import { apiRouter, QUEUE_BOARD_PATH, queueBoard } from "./routes";
 import { createEmailService } from "./services";
 
 /** Composition root: wire infra -> repositories -> services -> controllers -> routes. */
@@ -24,6 +24,11 @@ export function createApp(env: ApiEnv) {
   app.disable("x-powered-by");
   app.use(cors(env.WEB_ORIGIN));
   app.use(express.json({ limit: "2mb" }));
+  const board = queueBoard(emailQueue, {
+    open: env.NODE_ENV === "development",
+    password: env.BULL_BOARD_PASSWORD,
+  });
+  if (board.length) app.use(QUEUE_BOARD_PATH, ...board);
   app.use(
     "/api",
     noStore,
