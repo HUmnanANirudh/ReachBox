@@ -37,6 +37,17 @@ services:
         - { action: rebuild, path: ./bun.lock }
         - { action: rebuild, path: ./apps/api/package.json }
 
+  # Optional: `docker compose --profile search watch`, with ELASTICSEARCH_URL=http://elasticsearch:9200.
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.1.0
+    profiles: [search]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false" # local only: never expose this port publicly
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:9200:9200"
+
   web:
     <<: *dev
     command: bun run --cwd apps/web dev --host 0.0.0.0

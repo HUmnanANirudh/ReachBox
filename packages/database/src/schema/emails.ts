@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -26,7 +27,14 @@ export const emails = pgTable(
     scheduledAt: timestamp({ withTimezone: true }).notNull(),
     sentAt: timestamp({ withTimezone: true }),
     attempts: integer().notNull().default(0),
+    /** When a worker took it for sending; lets a crashed worker's rows be reclaimed. */
+    claimedAt: timestamp({ withTimezone: true }),
     error: text(),
+    /** Metadata of the files to attach; the bytes live in the attachments table. */
+    attachments: jsonb()
+      .$type<{ id: string; name: string; size: number; contentType: string }[]>()
+      .notNull()
+      .default([]),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

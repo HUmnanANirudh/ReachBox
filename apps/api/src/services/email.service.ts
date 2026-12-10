@@ -2,7 +2,9 @@ import type { EmailRow } from "@reachbox/database";
 import { enqueueEmails, type EmailQueue } from "@reachbox/redis";
 import {
   EMAIL_STATUS_GROUPS,
+  MAX_ATTACHMENT_BYTES,
   sendTimeAt,
+  type Attachment,
   type Email,
   type EmailCounts,
   type EmailListQuery,
@@ -11,7 +13,7 @@ import {
   type UpdateEmailInput,
 } from "@reachbox/shared";
 import { HttpError } from "../lib";
-import type { EmailRepository } from "../repositories";
+import type { EmailRepository, SearchRepository } from "../repositories";
 
 const toDto = (row: EmailRow): Email => ({
   id: row.id,
@@ -21,8 +23,7 @@ const toDto = (row: EmailRow): Email => ({
   body: row.body,
   status: row.status,
   starred: row.starred,
-  // shortcut: attachments need object storage, so none are persisted yet; add a bucket when uploads land.
-  attachments: [],
+  attachments: row.attachments,
   scheduledAt: row.scheduledAt.toISOString(),
   sentAt: row.sentAt?.toISOString() ?? null,
 });
@@ -34,11 +35,48 @@ export function createEmailService(deps: {
   queue: EmailQueue;
   /** Mailboxes the worker can send from (SMTP_SENDERS). */
   senders: readonly string[];
+  /** Elasticsearch, when configured; otherwise search runs in Postgres. */
+  search?: SearchRepository;
 }) {
-  const { repo, queue, senders } = deps;
+  const { repo, queue, senders, search } = deps;
+
+  /** Keeps the index in step after a write. The rows are saved either way, so a failure here is logged, not thrown. */
+  const reindex = (rows: EmailRow[]) =>
+    search?.index(rows).catch((error) => console.error("search index failed:", error));
+
+  /** Matching ids from the search index, or undefined to search in Postgres instead. */
+  const searchIds = (userId: string, q: string | undefined) =>
+    q && search
+      ? search.find(userId, q).catch((error) => {
+          console.error("search failed, using Postgres:", error);
+          return undefined;
+        })
+      : undefined;
+
+  /** The stored metadata for the client's list; every file must be this user's upload. */
+  async function ownedAttachments(userId: string, list: Attachment[]) {
+    const ids = list.flatMap((a) => (a.id ? [a.id] : []));
+    if (ids.length !== list.length) throw new HttpError(400, "Upload each attachment first");
+    if (!ids.length) return [];
+    const found = await repo.findAttachments(userId, ids);
+    return ids.map((id) => {
+      const file = found.find((f) => f.id === id);
+      if (!file) throw new HttpError(400, "An attachment wasn't found");
+      return file;
+    });
+  }
 
   return {
     senders: () => [...senders],
+
+    upload(userId: string, file: { name: string; contentType: string; content: Uint8Array }) {
+      if (!file.name) throw new HttpError(400, "Name the file (X-File-Name header)");
+      if (!file.content.byteLength) throw new HttpError(400, "The file is empty");
+      if (file.content.byteLength > MAX_ATTACHMENT_BYTES) {
+        throw new HttpError(413, "Each attachment must be 10 MB or smaller");
+      }
+      return repo.saveAttachment({ userId, ...file, size: file.content.byteLength });
+    },
 
     async list(userId: string, query: EmailListQuery): Promise<Paginated<Email>> {
       const statuses =
@@ -48,6 +86,7 @@ export function createEmailService(deps: {
       const filter = {
         statuses,
         q: query.q,
+        ids: await searchIds(userId, query.q),
         starred: query.starred,
         newestFirst: query.status === "sent",
         limit: query.pageSize,
@@ -99,6 +138,7 @@ export function createEmailService(deps: {
           fieldErrors: { sender: ["This mailbox isn't set up for sending"] },
         });
       }
+      const files = await ownedAttachments(userId, input.attachments);
       const start = new Date(input.startAt);
       const rows = await repo.insertMany(
         input.recipients.map((recipient, i) => ({
@@ -107,10 +147,12 @@ export function createEmailService(deps: {
           recipient,
           subject: input.subject,
           body: input.body,
+          attachments: files,
           scheduledAt: sendTimeAt(i, start, input.delayBetweenMs, input.hourlyLimit),
         })),
       );
       await enqueueEmails(queue, rows);
+      await reindex(rows);
       return { count: rows.length };
     },
 
@@ -119,11 +161,13 @@ export function createEmailService(deps: {
         subject: input.subject,
         body: input.body,
         scheduledAt: new Date(input.scheduledAt),
+        attachments: await ownedAttachments(userId, input.attachments),
       });
       if (!row) {
         if (!(await repo.findOwned(userId, id))) throw notFound();
         throw new HttpError(409, "This email already started sending");
       }
+      await reindex([row]);
       // Move the waiting job to the new time. If it already fired, the worker sees the
       // row isn't due yet and re-delays it, so the row is what counts either way.
       const job = await queue.getJob(id);

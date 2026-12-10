@@ -18,8 +18,12 @@ export const EMAIL_STATUS_GROUPS = {
 
 export const emailViewSchema = z.enum(["scheduled", "sent"]);
 
-/** File metadata. Bytes travel separately (multipart upload); only this is stored on the email. */
+/**
+ * File metadata. The bytes go up first (POST /attachments), which returns the id;
+ * a file picked in the browser has no id until then.
+ */
 export const attachmentSchema = z.object({
+  id: z.uuid().optional(),
   name: z.string().min(1).max(255),
   size: z.number().int().nonnegative(),
   contentType: z.string(),

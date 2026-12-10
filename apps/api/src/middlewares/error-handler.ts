@@ -13,6 +13,11 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
       .json({ error: { message: err.message, issues: err.issues } } satisfies ApiError);
     return;
   }
+  // body-parser's own errors (bad JSON, too large) carry a safe 4xx status.
+  if (err?.expose && err.status < 500) {
+    res.status(err.status).json({ error: { message: err.message } } satisfies ApiError);
+    return;
+  }
   console.error(err);
   res.status(500).json({ error: { message: "Internal server error" } } satisfies ApiError);
 };

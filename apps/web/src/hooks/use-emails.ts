@@ -1,5 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Email, EmailListQuery, Paginated, UpdateEmailInput } from "@reachbox/shared";
+import type {
+  Email,
+  EmailListQuery,
+  Paginated,
+  ScheduleEmailsInput,
+  UpdateEmailInput,
+} from "@reachbox/shared";
 import { EmailNotFoundError, emailsApi } from "@/api";
 
 export const emailKeys = {
@@ -24,6 +30,11 @@ export function useEmail(id: string) {
     queryFn: () => emailsApi.get(id),
     retry: (count, error) => !(error instanceof EmailNotFoundError) && count < 2,
   });
+}
+
+/** Mailboxes the API can send from; they change only with the server's config. */
+export function useSenders() {
+  return useQuery({ queryKey: ["senders"], queryFn: emailsApi.senders, staleTime: Infinity });
 }
 
 export function useEmailCounts() {
@@ -64,7 +75,8 @@ export function useToggleStar() {
 export function useScheduleEmails() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: emailsApi.schedule,
+    mutationFn: ({ input, files }: { input: ScheduleEmailsInput; files: File[] }) =>
+      emailsApi.schedule(input, files),
     onSuccess: () => qc.invalidateQueries({ queryKey: emailKeys.all }),
   });
 }
@@ -72,7 +84,8 @@ export function useScheduleEmails() {
 export function useUpdateEmail(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: UpdateEmailInput) => emailsApi.update(id, input),
+    mutationFn: ({ input, files }: { input: UpdateEmailInput; files: File[] }) =>
+      emailsApi.update(id, input, files),
     onSuccess: (email) => {
       qc.setQueryData(emailKeys.detail(id), email);
       return qc.invalidateQueries({ queryKey: [...emailKeys.all, "list"] });

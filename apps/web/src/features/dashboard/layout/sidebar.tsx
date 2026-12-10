@@ -3,9 +3,10 @@ import type { IconSvgElement } from "@hugeicons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { buttonStyles, Icon, Logo, UserAvatar } from "@/components";
 import { useEmailCounts } from "@/hooks";
-import { cn } from "@/lib";
-import { mockUser } from "@/mocks";
+import { cn, queryClient } from "@/lib";
+import { authClient } from "@/lib/auth-client";
 import type { ListPath } from "../emails";
+import { SlackConnect } from "./slack-connect";
 
 interface NavItem {
   to: ListPath;
@@ -22,6 +23,13 @@ const nav: NavItem[] = [
 export function Sidebar({ className }: { className?: string }) {
   const { data: counts } = useEmailCounts();
   const navigate = useNavigate();
+  const user = authClient.useSession().data?.user;
+
+  async function logOut() {
+    await authClient.signOut();
+    queryClient.clear();
+    void navigate({ to: "/" });
+  }
 
   return (
     <aside className={cn("flex w-60 flex-col border-r border-zinc-200 bg-zinc-50/60", className)}>
@@ -59,18 +67,21 @@ export function Sidebar({ className }: { className?: string }) {
         ))}
       </nav>
 
-      <div className="mt-auto flex h-16 shrink-0 items-center border-t border-zinc-200 px-3">
+      <div className="mt-auto" />
+      <SlackConnect />
+
+      <div className="flex h-16 shrink-0 items-center border-t border-zinc-200 px-3">
         <div className="flex w-full items-center gap-2.5 rounded-md px-1.5">
-          <UserAvatar name={mockUser.name} size={30} />
+          <UserAvatar name={user?.name || user?.email || ""} size={30} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium text-zinc-900">{mockUser.name}</p>
-            <p className="truncate text-xs text-zinc-500">{mockUser.email}</p>
+            <p className="truncate text-[13px] font-medium text-zinc-900">{user?.name}</p>
+            <p className="truncate text-xs text-zinc-500">{user?.email}</p>
           </div>
           <button
             type="button"
             aria-label="Log out"
             title="Log out"
-            onClick={() => navigate({ to: "/" })}
+            onClick={logOut}
             className={buttonStyles({
               variant: "ghost",
               size: "sm",

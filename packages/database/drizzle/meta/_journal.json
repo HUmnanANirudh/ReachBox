@@ -15,6 +15,27 @@
       "when": 1796815806119,
       "tag": "0001_ancient_toxin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796909769184,
+      "tag": "0002_nappy_retro_girl",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796910003140,
+      "tag": "0003_yielding_vindicator",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796910269910,
+      "tag": "0004_strange_marten_broadcloak",
+      "breakpoints": true
     }
   ]
 }

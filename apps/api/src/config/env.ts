@@ -31,6 +31,13 @@ const apiSchema = z.object({
   PORT: z.coerce.number().int().default(4000),
   WEB_ORIGIN: z.url().default("http://localhost:5173"),
   NEON_AUTH_JWKS_URL: z.url(),
+  /** Guards the Bull Board at /api/admin/queues; required to see it in production. */
+  BULL_BOARD_PASSWORD: z.string().min(8).optional(),
+  /** A Slack app (api.slack.com/apps) enables "Connect Slack"; leave both unset to hide it. */
+  SLACK_CLIENT_ID: z.string().min(1).optional(),
+  SLACK_CLIENT_SECRET: z.string().min(1).optional(),
+  /** Search through Elasticsearch (typo-tolerant, prefix as you type); Postgres if unset. */
+  ELASTICSEARCH_URL: z.url().optional(),
 });
 
 const workerSchema = z.object({
