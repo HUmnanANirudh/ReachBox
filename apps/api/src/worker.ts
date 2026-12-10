@@ -34,9 +34,9 @@ const transports = new Map(
 
 // Restart safety: re-enqueue every waiting email. Existing jobs share the email's id,
 // so this only fills gaps (e.g. the API crashed between saving rows and enqueueing).
-const waiting = await repo.findAllScheduled();
+const waiting = await repo.findUnfinished();
 await enqueueEmails(queue, waiting);
-console.log(`reconciled ${waiting.length} scheduled email(s)`);
+console.log(`reconciled ${waiting.length} unfinished email(s)`);
 
 const worker = new Worker(
   QUEUE_NAMES.email,

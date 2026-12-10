@@ -1,7 +1,7 @@
 import { DelayedError, UnrecoverableError, type Job } from "@reachbox/redis";
 import { getTestMessageUrl, type Transporter } from "nodemailer";
 import type { EmailJobData } from "@reachbox/shared";
-import type { EmailRepository } from "../repositories";
+import { CLAIM_TIMEOUT_MS, type EmailRepository } from "../repositories";
 import type { HourlyLimit } from "./hourly-limit";
 
 /** Hands the job back to BullMQ to run again at `at`; the job isn't failed or retried. */
@@ -29,7 +29,11 @@ export function createSendEmail(deps: {
       const row = await repo.findById(emailId);
       // Still waiting but not due: it was edited or rate-limited to a later time.
       if (row?.status === "scheduled") return delayUntil(job, token, row.scheduledAt);
-      return; // sent, failed, being sent by another worker, or gone
+      // Another worker is sending it. Check back once that claim would count as abandoned.
+      if (row?.status === "sending" && row.claimedAt) {
+        return delayUntil(job, token, new Date(row.claimedAt.getTime() + CLAIM_TIMEOUT_MS));
+      }
+      return; // sent, failed or gone
     }
 
     const transport = transports.get(email.sender);

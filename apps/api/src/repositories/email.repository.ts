@@ -24,6 +24,12 @@ export interface EmailPageFilter {
   offset: number;
 }
 
+/**
+ * A claim older than this belongs to a worker that died mid-send, and may be taken over.
+ * Longer than any real send: nodemailer gives up on a stuck socket after 10 minutes.
+ */
+export const CLAIM_TIMEOUT_MS = 15 * 60_000;
+
 const owned = (userId: string, id: string) => and(eq(emails.userId, userId), eq(emails.id, id));
 
 export function createEmailRepository(db: Database) {
@@ -32,7 +38,8 @@ export function createEmailRepository(db: Database) {
 
     /** One page of a user's emails plus the total matching count, for pagination. */
     async findPage(userId: string, filter: EmailPageFilter) {
-      const search = filter.q ? `%${filter.q}%` : undefined;
+      // Escape LIKE wildcards so "50%" or "first_name" match literally.
+      const search = filter.q ? `%${filter.q.replace(/[\\%_]/g, "\\$&")}%` : undefined;
       const where = and(
         eq(emails.userId, userId),
         inArray(emails.status, [...filter.statuses]),
@@ -131,17 +138,27 @@ export function createEmailRepository(db: Database) {
 
     /**
      * Atomically takes a due email for sending. Returns nothing if another worker has
-     * it, it already went out, or it was moved later (edited or rate-limited).
+     * it, it already went out, or it was moved later (edited or rate-limited). A claim
+     * past CLAIM_TIMEOUT_MS was abandoned by a crashed worker and is taken over.
      */
     async claim(id: string) {
       const [row] = await db
         .update(emails)
-        .set({ status: "sending", attempts: sql`${emails.attempts} + 1` })
+        .set({ status: "sending", attempts: sql`${emails.attempts} + 1`, claimedAt: sql`now()` })
         .where(
           and(
             eq(emails.id, id),
-            eq(emails.status, "scheduled"),
             lte(emails.scheduledAt, sql`now()`),
+            or(
+              eq(emails.status, "scheduled"),
+              and(
+                eq(emails.status, "sending"),
+                lte(
+                  emails.claimedAt,
+                  sql`now() - make_interval(secs => ${CLAIM_TIMEOUT_MS / 1000})`,
+                ),
+              ),
+            ),
           ),
         )
         .returning();
@@ -176,12 +193,12 @@ export function createEmailRepository(db: Database) {
       return db.update(emails).set({ status: "failed", error }).where(eq(emails.id, id));
     },
 
-    /** Everything still waiting, for re-enqueueing on worker start. */
-    findAllScheduled() {
+    /** Everything not finished, for re-enqueueing on worker start. */
+    findUnfinished() {
       return db
         .select({ id: emails.id, scheduledAt: emails.scheduledAt })
         .from(emails)
-        .where(eq(emails.status, "scheduled"));
+        .where(inArray(emails.status, ["scheduled", "sending"]));
     },
   };
 }
