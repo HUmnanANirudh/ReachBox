@@ -6,6 +6,7 @@ import { useEmailCounts } from "@/hooks";
 import { cn, queryClient } from "@/lib";
 import { authClient } from "@/lib/auth-client";
 import type { ListPath } from "../emails";
+import { SlackConnect } from "./slack-connect";
 
 interface NavItem {
   to: ListPath;
@@ -66,7 +67,10 @@ export function Sidebar({ className }: { className?: string }) {
         ))}
       </nav>
 
-      <div className="mt-auto flex h-16 shrink-0 items-center border-t border-zinc-200 px-3">
+      <div className="mt-auto" />
+      <SlackConnect />
+
+      <div className="flex h-16 shrink-0 items-center border-t border-zinc-200 px-3">
         <div className="flex w-full items-center gap-2.5 rounded-md px-1.5">
           <UserAvatar name={user?.name || user?.email || ""} size={30} />
           <div className="min-w-0 flex-1">
