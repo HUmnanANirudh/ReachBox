@@ -6,7 +6,9 @@ import {
   eq,
   ilike,
   inArray,
+  lte,
   or,
+  sql,
   type Database,
   type NewEmailRow,
 } from "@reachbox/database";
@@ -21,8 +23,12 @@ export interface EmailPageFilter {
   offset: number;
 }
 
+const owned = (userId: string, id: string) => and(eq(emails.userId, userId), eq(emails.id, id));
+
 export function createEmailRepository(db: Database) {
   return {
+    // ---- API (always scoped to the signed-in user) ----
+
     /** One page of a user's emails plus the total matching count, for pagination. */
     async findPage(userId: string, filter: EmailPageFilter) {
       const search = filter.q ? `%${filter.q}%` : undefined;
@@ -45,8 +51,106 @@ export function createEmailRepository(db: Database) {
       return { rows, total };
     },
 
+    async findOwned(userId: string, id: string) {
+      const [row] = await db.select().from(emails).where(owned(userId, id));
+      return row;
+    },
+
+    countByStatus(userId: string) {
+      return db
+        .select({ status: emails.status, count: sql<number>`count(*)::int` })
+        .from(emails)
+        .where(eq(emails.userId, userId))
+        .groupBy(emails.status);
+    },
+
+    /** One transaction; chunked to stay under Postgres's bind-parameter limit. */
     insertMany(rows: NewEmailRow[]) {
-      return db.insert(emails).values(rows).returning();
+      return db.transaction(async (tx) => {
+        const inserted = [];
+        for (let i = 0; i < rows.length; i += 1000) {
+          inserted.push(
+            ...(await tx
+              .insert(emails)
+              .values(rows.slice(i, i + 1000))
+              .returning()),
+          );
+        }
+        return inserted;
+      });
+    },
+
+    async setStarred(userId: string, id: string, starred: boolean) {
+      const [row] = await db
+        .update(emails)
+        .set({ starred })
+        .where(owned(userId, id))
+        .returning({ id: emails.id });
+      return row;
+    },
+
+    /** Only while still "scheduled": the status check and the write are one statement. */
+    async updateScheduled(
+      userId: string,
+      id: string,
+      patch: Pick<NewEmailRow, "subject" | "body" | "scheduledAt">,
+    ) {
+      const [row] = await db
+        .update(emails)
+        .set(patch)
+        .where(and(owned(userId, id), eq(emails.status, "scheduled")))
+        .returning();
+      return row;
+    },
+
+    // ---- Worker ----
+
+    /**
+     * Atomically takes a due email for sending. Returns nothing if another worker has
+     * it, it already went out, or it was moved later (edited or rate-limited).
+     */
+    async claim(id: string) {
+      const [row] = await db
+        .update(emails)
+        .set({ status: "sending", attempts: sql`${emails.attempts} + 1` })
+        .where(
+          and(
+            eq(emails.id, id),
+            eq(emails.status, "scheduled"),
+            lte(emails.scheduledAt, sql`now()`),
+          ),
+        )
+        .returning();
+      return row;
+    },
+
+    async findById(id: string) {
+      const [row] = await db.select().from(emails).where(eq(emails.id, id));
+      return row;
+    },
+
+    /** Puts a claimed email back in the queue's hands, optionally at a new time. */
+    release(id: string, scheduledAt?: Date) {
+      return db.update(emails).set({ status: "scheduled", scheduledAt }).where(eq(emails.id, id));
+    },
+
+    markSent(id: string) {
+      return db
+        .update(emails)
+        .set({ status: "sent", sentAt: new Date(), error: null })
+        .where(eq(emails.id, id));
+    },
+
+    markFailed(id: string, error: string) {
+      return db.update(emails).set({ status: "failed", error }).where(eq(emails.id, id));
+    },
+
+    /** Everything still waiting, for re-enqueueing on worker start. */
+    findAllScheduled() {
+      return db
+        .select({ id: emails.id, scheduledAt: emails.scheduledAt })
+        .from(emails)
+        .where(eq(emails.status, "scheduled"));
     },
   };
 }

@@ -13,7 +13,7 @@ COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps/api apps/api
 
-RUN bun build apps/api/src/index.ts --target=bun --outdir=dist --minify
+RUN bun build apps/api/src/index.ts apps/api/src/worker.ts --target=bun --outdir=dist --minify
 
 FROM docker.io/oven/bun:1.4-slim AS runtime
 WORKDIR /app
@@ -24,4 +24,5 @@ COPY --from=build --chown=bun:bun /app/dist ./dist
 
 USER bun
 EXPOSE 8080
+# Same image runs the send worker: override the command with `bun dist/worker.js`.
 CMD ["bun", "dist/index.js"]

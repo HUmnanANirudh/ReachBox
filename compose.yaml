@@ -27,6 +27,16 @@ services:
         - { action: rebuild, path: ./bun.lock }
         - { action: rebuild, path: ./apps/api/package.json }
 
+  worker:
+    <<: *dev
+    command: bun --watch apps/api/src/worker.ts
+    develop:
+      watch:
+        - { action: sync, path: ./apps/api/src, target: /app/apps/api/src }
+        - { action: sync, path: ./packages, target: /app/packages, ignore: [node_modules/] }
+        - { action: rebuild, path: ./bun.lock }
+        - { action: rebuild, path: ./apps/api/package.json }
+
   web:
     <<: *dev
     command: bun run --cwd apps/web dev --host 0.0.0.0

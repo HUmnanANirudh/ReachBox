@@ -1,7 +1,8 @@
 import { createApp } from "./app";
-import { env } from "./config";
+import { loadApiEnv } from "./config";
 
-const { app, close } = createApp();
+const env = loadApiEnv();
+const { app, close } = createApp(env);
 
 const server = app.listen(env.PORT, () => {
   console.log(`api listening on http://localhost:${env.PORT}`);
